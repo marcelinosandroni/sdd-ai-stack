@@ -220,13 +220,127 @@ test("scaffold --git: with no identity it warns and leaves the staging intact", 
       shortcutMode: "stub",
     });
 
+    // The identity is resolved with `user.useConfigOnly=true`, so git cannot
+    // guess one from the host — this assertion holds on a developer machine and
+    // on a CI runner alike. Before that, the commit succeeded on any host whose
+    // system account has a name (git derives "EC2 Default User
+    // <ec2-user@…>" and exits 0), and only the runner's nameless account kept
+    // the test honest.
     assert.equal(s.git, false, "the summary must not claim a commit that never happened");
     assert.ok(
       messages.some((line) => /identity/i.test(line)),
       `expected a message about the missing identity, got: ${messages.join(" | ")}`,
     );
+    // The guessed identity must not reach the object database either: nothing
+    // may be committed at all, not even "amended" later by the user. `git log`
+    // on an empty repository fails, which is the assertion.
+    assert.throws(() => git(target, "log", "--oneline"), /does not have any commits yet/, "no commit may exist");
     // The work is not lost: everything is staged and waiting for one command.
     assert.ok(fs.existsSync(path.join(target, "package.json")));
+    assert.notEqual(git(target, "status", "--porcelain").length, 0, "the scaffold must stay staged");
+  } finally {
+    const restore = (key, value) => {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    };
+    restore("GIT_CONFIG_GLOBAL", previous.global);
+    restore("GIT_CONFIG_SYSTEM", previous.system);
+  }
+});
+
+test("scaffold --git: an identity in the environment commits, with no user.name anywhere", { skip: !hasGit() }, () => {
+  const parent = tmp();
+  const target = path.join(parent, "app");
+
+  // The resolution must read the environment too, not only the config file: a
+  // user whose identity lives in GIT_AUTHOR_NAME/GIT_COMMITTER_NAME (CI, and
+  // plenty of dotfiles) has one as far as git is concerned.
+  const emptyConfig = path.join(parent, "empty-gitconfig");
+  fs.writeFileSync(emptyConfig, "", "utf8");
+  const previous = { global: process.env.GIT_CONFIG_GLOBAL, system: process.env.GIT_CONFIG_SYSTEM };
+  process.env.GIT_CONFIG_GLOBAL = emptyConfig;
+  process.env.GIT_CONFIG_SYSTEM = emptyConfig;
+  for (const key of ["GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"]) {
+    process.env[key] = key.startsWith("GIT_AUTHOR") ? "Env Author" : "Env Author";
+    if (key.endsWith("EMAIL")) process.env[key] = "env@example.invalid";
+  }
+
+  try {
+    const s = scaffold({ target, template: "next", git: true, log: silent, shortcutMode: "stub" });
+
+    assert.equal(s.git, true, "an identity in the environment is an identity");
+    assert.equal(git(target, "log", "-1", "--format=%an <%ae>"), "Env Author <env@example.invalid>");
+  } finally {
+    const restore = (key, value) => {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    };
+    restore("GIT_CONFIG_GLOBAL", previous.global);
+    restore("GIT_CONFIG_SYSTEM", previous.system);
+    restore("GIT_AUTHOR_NAME", undefined);
+    restore("GIT_AUTHOR_EMAIL", undefined);
+    restore("GIT_COMMITTER_NAME", undefined);
+    restore("GIT_COMMITTER_EMAIL", undefined);
+  }
+});
+
+test("scaffold --git: a commit that fails for another reason says so, and does not blame the identity", { skip: !hasGit() }, () => {
+  const parent = tmp();
+  const target = path.join(parent, "app");
+
+  // Identity: configured, not environmental, so the probe passes.
+  // Failure: a pre-commit hook that refuses. Both live in a temporary global
+  // config, so the host's own identity and hooks stay out of it.
+  const hooks = path.join(parent, "hooks");
+  fs.mkdirSync(hooks, { recursive: true });
+  const hook = path.join(hooks, "pre-commit");
+  fs.writeFileSync(hook, "#!/bin/sh\necho 'hook: refusing' >&2\nexit 1\n", "utf8");
+  fs.chmodSync(hook, 0o755);
+
+  const config = path.join(parent, "gitconfig");
+  fs.writeFileSync(
+    config,
+    `[user]\n\tname = Hook Author\n\temail = hook@example.invalid\n[core]\n\thooksPath = ${hooks.split(path.sep).join("/")}\n`,
+    "utf8",
+  );
+
+  const previous = { global: process.env.GIT_CONFIG_GLOBAL, system: process.env.GIT_CONFIG_SYSTEM };
+  process.env.GIT_CONFIG_GLOBAL = config;
+  process.env.GIT_CONFIG_SYSTEM = config;
+  for (const key of ["GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"]) {
+    delete process.env[key];
+  }
+
+  const messages = [];
+  try {
+    const s = scaffold({
+      target,
+      template: "next",
+      git: true,
+      log: (line) => messages.push(line),
+      shortcutMode: "stub",
+    });
+
+    assert.equal(s.git, false, "the commit did not happen");
+
+    // The old catch answered "Git has no identity configured" for every failure,
+    // which sends the reader to set a name they already have while the real
+    // cause stays hidden. Now the failure is named as what it is.
+    assert.ok(
+      messages.some((line) => /commit failed/i.test(line)),
+      `the failure must be named as a failed commit, not a missing identity: ${messages.join(" | ")}`,
+    );
+    assert.ok(
+      messages.every((line) => !/identity/i.test(line)),
+      `a hook failure must not be reported as a missing identity: ${messages.join(" | ")}`,
+    );
+    assert.ok(
+      messages.some((line) => /hook: refusing/.test(line)),
+      `git's own reason must reach the user: ${messages.join(" | ")}`,
+    );
+    // The work is not lost: it is staged, waiting for one command.
+    assert.ok(fs.existsSync(path.join(target, "package.json")));
+    assert.notEqual(git(target, "status", "--porcelain").length, 0, "the scaffold must stay staged");
   } finally {
     const restore = (key, value) => {
       if (value === undefined) delete process.env[key];
