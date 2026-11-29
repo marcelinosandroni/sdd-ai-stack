@@ -114,3 +114,61 @@ test("every template ships the file the packer will rename, not a real .gitignor
     );
   }
 });
+
+/**
+ * The Biome version is pinned to the version its own schema declares.
+ *
+ * A floating `^2.0.0` looks harmless and is not: the formatter and the rule set
+ * move inside the same major. On 2026-11-29 a fresh `npm install` resolved
+ * 2.6.9, and `npm run lint` went red in `template/next` (the markdown table
+ * formatter had changed) and in `site/` (same, plus a new rule that fired on a
+ * local helper named `describe`). Every gate in CI had been green the day
+ * before, because the version the resolver picked had been the one the files
+ * were formatted with.
+ *
+ * The schema URL in `biome.json` is the one place the version is already
+ * written down, so it is the pin: exact equality, asserted, in every package
+ * that ships a `biome.json`. An inexact version is treated as a failure, not a
+ * warning, because the drift it allows is silent by construction.
+ */
+test("every package that ships a Biome config pins Biome to its schema version", () => {
+  const packages = [...TEMPLATES.map((template) => `template/${template}`), "site"];
+
+  for (const dir of packages) {
+    const pkgPath = path.join(REPO_ROOT, dir, "package.json");
+    const configPath = path.join(REPO_ROOT, dir, "biome.json");
+    assert.ok(fs.existsSync(pkgPath), `${dir}/package.json is missing`);
+    assert.ok(fs.existsSync(configPath), `${dir}/biome.json is missing`);
+
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+    const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
+
+    const declared = config.$schema?.match(/schemas\/(\d+\.\d+\.\d+)\//)?.[1];
+    assert.ok(
+      declared,
+      `${dir}/biome.json has no versioned $schema URL. The pin below is read from it, ` +
+        `so without it this test cannot hold the version at all.`,
+    );
+
+    const version = pkg.devDependencies?.["@biomejs/biome"] ?? pkg.dependencies?.["@biomejs/biome"];
+    assert.ok(
+      typeof version === "string",
+      `${dir}/package.json does not declare @biomejs/biome at all, so the formatter ` +
+        `version is whatever the resolver feels like.`,
+    );
+    assert.match(
+      version,
+      /^\d+\.\d+\.\d+$/,
+      `${dir} pins @biomejs/biome as "${version}". A range lets a new minor change the ` +
+        `formatter and the rule set under a green build — which is how both templates ` +
+        `and the site ended up with a red lint on a clean tree.`,
+    );
+    assert.equal(
+      version,
+      declared,
+      `${dir} pins @biomejs/biome at ${version} but biome.json declares schema ` +
+        `${declared}. Pin the dependency to the schema version (or run \`biome migrate\` ` +
+        `and move both together), so the version can never drift from the config.`,
+    );
+  }
+});
