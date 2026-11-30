@@ -250,16 +250,21 @@ function checkNoBorrowedCounts(appRoot) {
 
 /**
  * Playwright reports a browser it cannot start as a test failure, so a missing
- * browser is indistinguishable from a broken app. `browserType.launch: spawn
- * UNKNOWN` is the signature — the runner is fine, the host cannot spawn it.
+ * browser is indistinguishable from a broken app.
  *
- * Firefox does not launch on this Windows sandbox at all, and CI runs both
- * browsers successfully against the same template. Reporting that as a failing
- * gate would be reporting the machine as the product.
+ * Two signatures, because browserType.launch speaks differently per platform:
+ * Windows answers "spawn UNKNOWN" and Linux answers "Executable doesn't exist
+ * at …". The detector knew only the Windows one, so on a Linux host with no
+ * browser installed every E2E test was reported as a failing gate — the app
+ * was fine, chromium simply was not on disk. Found on Amazon Linux 2023, where
+ * the detector's own "environment, not product" logic was right about the
+ * intent and wrong about the string.
  */
 function unavailableBrowsers(out) {
   const launches = (out.match(/browserType\.launch/g) ?? []).length;
-  const failures = (out.match(/browserType\.launch: spawn UNKNOWN/g) ?? []).length;
+  const failures =
+    (out.match(/browserType\.launch: spawn UNKNOWN/g) ?? []).length +
+    (out.match(/Executable doesn't exist/g) ?? []).length;
   return launches > 0 && launches === failures;
 }
 

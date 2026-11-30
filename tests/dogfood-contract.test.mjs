@@ -127,6 +127,15 @@ test("a gate that could not run is reported as skipped, never as passed", () => 
     /browserType\.launch/,
     "dogfood does not recognise the Playwright browser-startup failure",
   );
+  // Both platform signatures. Windows answers browserType.launch with "spawn
+  // UNKNOWN"; Linux answers "Executable doesn't exist". The detector knew only
+  // the Windows one until Amazon Linux 2023 reported a healthy app as a broken
+  // gate for every E2E test — so the contract now names both.
+  assert.match(
+    source,
+    /Executable doesn't exist/,
+    "dogfood does not recognise the Linux browser-missing signature, and reports a missing browser as a failing gate",
+  );
 });
 
 test("the dogfood is not shipped to a consuming app", () => {

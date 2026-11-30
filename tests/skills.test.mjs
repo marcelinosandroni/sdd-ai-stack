@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -164,5 +165,100 @@ test("every skill has a contract document and a runnable script", () => {
       fs.existsSync(path.join(dir, `${skill.name}.mjs`)),
       `${skill.name}/SKILL.md exists but ${skill.name}.mjs does not — the contract must have a mechanism`,
     );
+  }
+});
+/*
+ * create-feature used to generate a test that `npm run lint` then failed on:
+ * Biome rewrites the import member order (case-insensitively — the correct
+ * order depends on the slice name) and re-formats a `toThrow(...)` call that
+ * crosses the 80-column limit. The developer's first experience of the skill
+ * was a red gate over code they did not write.
+ *
+ * The dogfood catches this in CI (it installs and lints), but a contract here
+ * costs nothing and names the two rules, so the failure has a place to live
+ * when someone changes the emitter by hand.
+ */
+test("create-feature: the generated test is lint-clean by construction", () => {
+  // "dogfood-slice" puts "IDogfoodSliceRepository" before "DogfoodSliceEntity";
+  // "idempotent-order" puts "IIdempotentOrderRepository" AFTER
+  // "IdempotentOrderEntity" (case-insensitively, "id…" < "iid…"). One name per
+  // ordering proves the order is computed, not typed.
+  for (const slice of ["dogfood-slice", "idempotent-order"]) {
+    const app = fs.mkdtempSync(path.join(os.tmpdir(), "sdd-skill-"));
+    try {
+      // The skill detects Next from next.config.ts and reads lineWidth from
+      // biome.json — both bare markers mirror what the template actually ships,
+      // because the emitter's thresholds are read, not assumed (the template
+      // formats at 90, not Biome's default 80).
+      fs.writeFileSync(path.join(app, "next.config.ts"), "", "utf8");
+      fs.writeFileSync(
+        path.join(app, "biome.json"),
+        JSON.stringify({ formatter: { lineWidth: 90 } }),
+        "utf8",
+      );
+      fs.mkdirSync(path.join(app, "src", "features"), { recursive: true });
+
+      const emitted = spawnSync(
+        process.execPath,
+        [path.join(REPO_ROOT, "SKILLS", "create-feature", "create-feature.mjs"), slice],
+        { cwd: app, encoding: "utf8" },
+      );
+      assert.equal(emitted.status, 0, `create-feature failed:\n${emitted.stderr}`);
+
+      const testFile = path.join(app, "tests", "unit", `${slice}.test.ts`);
+      assert.ok(fs.existsSync(testFile), `create-feature emitted no test for ${slice}`);
+
+      const text = fs.readFileSync(testFile, "utf8");
+      const lines = text.split("\n");
+
+      // The formatter's contract here is narrower than "no long line": Biome
+      // re-prints code it can re-flow and leaves a long comment or a long test
+      // name alone. The line it WILL rewrite is a SINGLE-LINE
+      // expect(...).rejects.toThrow(X) over 80 columns — once broken across
+      // lines the call itself sits at 81 and Biome accepts that, because
+      // printWidth is a best-effort target, not a wall. So the assertion is on
+      // the shape that regressed: a complete statement on one line, too long.
+      // Biome measures the expression, not the rendered line: printWidth
+      // applies to the node and leading indentation does not count against
+      // it, so the measurement here strips the indent too.
+      const singleLineTooLong = lines
+        .map((line, i) => ({ line: i + 1, length: line.trimStart().length, text: line }))
+        .filter((l) => l.text.includes("rejects.toThrow") && l.text.trimEnd().endsWith(";") && l.length > 80);
+      assert.deepEqual(
+        singleLineTooLong,
+        [],
+        `${slice}: a one-line toThrow call over 80 columns — Biome rewrites it: ${JSON.stringify(singleLineTooLong)}`,
+      );
+
+      // The import member order Biome's organize-imports produces: lowercased
+      // comparison, ties by the original text.
+      const inside = (block) => {
+        const start = text.indexOf(`${block} {\n`);
+        const end = text.indexOf("}", start);
+        return text
+          .slice(start + `${block} {`.length, end)
+          .split(",")
+          .map((member) => member.trim())
+          .filter(Boolean);
+      };
+      const caseInsensitive = (a, b) => {
+        const x = a.toLowerCase();
+        const y = b.toLowerCase();
+        if (x < y) return -1;
+        if (x > y) return 1;
+        return 0;
+      };
+      for (const block of ["import", "import type"]) {
+        const members = inside(block);
+        assert.ok(members.length > 0, `${slice}: no members read from ${block}`);
+        assert.deepEqual(
+          members,
+          [...members].sort(caseInsensitive),
+          `${slice}: ${block} members are not in Biome's order — organize-imports rewrites the file`,
+        );
+      }
+    } finally {
+      fs.rmSync(app, { recursive: true, force: true });
+    }
   }
 });
