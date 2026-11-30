@@ -105,12 +105,22 @@ npx create-sdd-ai-stack my-app                       # template (default: next)
 npx create-sdd-ai-stack my-app --template next       # Next.js 16 App Router
 npx create-sdd-ai-stack my-app --template spa        # Vite + React 19 SPA
 npx create-sdd-ai-stack my-app --rules-only          # rules only
-npx create-sdd-ai-stack my-app --install             # runs npm install
+npx create-sdd-ai-stack my-app --install             # runs <pm> install
+npx create-sdd-ai-stack my-app --pm bun              # force the package manager
 npx create-sdd-ai-stack my-app --git                 # git init + first commit
 npx create-sdd-ai-stack my-app --submodule           # SDD/ as a git submodule
 npx create-sdd-ai-stack my-app --submodule <url>     # from your fork
 npx create-sdd-ai-stack my-app --shortcuts stub      # no symlink (Windows without dev mode)
 ```
+
+#### Which package manager, and why it is a flag
+
+`--pm <npm|pnpm|yarn|bun|auto>` (default `auto`). Auto-detection answers with the
+lockfile already in the project, because installing with a second manager writes a
+**second lockfile beside it** — two sources of truth for one dependency tree. With
+no lockfile, detection walks pnpm → yarn → bun → npm, and npm is the floor every
+template is gated on in CI. An explicit `--pm` skips detection entirely: the
+developer may want a manager this host does not have yet.
 
 #### The two templates
 

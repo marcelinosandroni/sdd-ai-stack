@@ -6,6 +6,89 @@ All relevant changes to this template. Format based on
 
 ---
 
+## [0.8.0] — 2026-11-30
+
+> **A kit that ships software, not only rules.** The package had published its
+> rules very well and its generated app badly: the theme installers were dead
+> code, the CLI could only ever run `npm install`, the first commit trusted git
+> to have an identity (git 2.50 invents one and reports success), the
+> repository's own `CHANGELOG.md` was written in Portuguese for months behind a
+> language check that stopped one directory above it, and the design system was
+> one palette bolted to one framework with the signature rain mounted by
+> default.
+
+### ✨ Added
+
+- **Two palettes, one portable file.** `themes/carbon/tokens.css` carries
+  `[data-theme="carbon"]` and `[data-theme="phosphor"]` as blocks; every theme
+  redeclares **every** token, because a theme that omits one inherits it
+  silently — the completeness test fails instead.
+- **A theme switch that does not flash.** `theme.ts` is the typed contract
+  (storage key `sdd:theme:v1`), `theme-init.js` restores before first paint in
+  both templates, `ThemeSwitcher` cycles and persists.
+- **The identity a real project has.** `public/` favicon, apple-touch, PWA
+  icons, `manifest.ts`, and an `opengraph-image.tsx` rendered with
+  `ImageResponse`; `metadataBase` resolves from `NEXT_PUBLIC_SITE_URL`.
+- **A responsive law with teeth.** `tests/e2e/design.spec.ts` asserts the hard
+  rules of `DESIGN.md` §4b at 390/768/1440 (no horizontal scroll, 44px targets,
+  13px text floor) and already caught two defects in its own header: the skip
+  link and the brand link were under 44px. `.tap-target` + a
+  `@media (pointer: coarse)` backstop ship in `globals.css`.
+- **A UI kit's two emptiest components.** `Badge` and `EmptyState` — a list
+  that says nothing and a list that says "this failed" used to look identical.
+- **`--pm <npm|pnpm|yarn|bun|auto>`.** `auto` (default) answers with the
+  lockfile already in the project; explicit skips detection.
+- **A storefront that answers the question.** The site gained a "what lands on
+  disk" section (six deliverables, badges read live from npm and GitHub) and
+  `tests/e2e/a11y.spec.ts` — heading hierarchy, labelled controls, real skip
+  link, visible focus, alternative text.
+
+### 🐛 Fixed
+
+- **`installTheme`/`installThemeAssets` were dead code**: they read
+  `themes/tokens.css` and `themes/terminal`, paths that do not exist, so the
+  `existsSync` guard failed, they returned `null`/`[]`, and tests passed on
+  byte-identical guards for years. They now read the canonical file **by theme
+  name**, with a test that writes a deliberately drifted target and asserts the
+  canonical one overwrites it.
+- **The initial commit invented its author.** git 2.50 (AL2023) prints an
+  identity no one configured and exits 0; `scaffold` now asks for identity
+  *before* committing instead of inferring it from the exit code.
+- **A `SyntaxError` in `create-feature`**: a backtick inside a template
+  literal closed it and killed the generated test's compile — a bare backtick
+  is a silent killer, because everything before it looks fine.
+- **`create-feature`'s generated test was lint-red on arrival.** Biome
+  organizes imports by *source*, the break of `rejects.toThrow` depends on the
+  app's own `lineWidth`, and the measure is the expression without indentation.
+  The skill now computes all three.
+- **The language rule could not see `.md`.** `checkEnglish` now covers the
+  repository's own markdown in repository mode, and `phase-11-the-audit.md` was
+  translated — the last Portuguese document inside `specs/`. The exemption
+  list is asserted to exist where each entry claims to live, so a stale
+  exemption fails the suite, not the review.
+- **The signature is opt-in.** The Matrix rain and terminal teaser ship as
+  byte-identical copies and no template mounts them; a test fails if any
+  template file references `matrix-rain`. A design system that turns its own
+  special effects on by default is a costume, not a system.
+
+### 🔧 Changed
+
+- **`themes/matrix` → `themes/carbon`** — the name says what it is; one
+  portable design system, not a theme named after one palette.
+- **The template is politer before it is used**: header, footer, KPI card,
+  nav scroller with mask-fade, and two careers of `biome check --write` across
+  both templates.
+
+### Evidence
+
+- `npm test` **201/201** (was 192).
+- `dogfood --full` **30/30** across `next` + `spa`, chromium + firefox.
+- `check:rules`, `check:docs` ("68 documents"), `check:context` ("tier 1
+  4.8k"), `check:facts` ("201 tests, 68 documents"), `check:pack` — all green.
+- Site: 8 unit / 78 e2e green.
+
+---
+
 ## [0.7.2] — 2026-10-11
 
 > **The `0.7.1` fix was wrong, and checking again found it.** It published

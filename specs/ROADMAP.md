@@ -29,6 +29,7 @@
 | [11](./history/phases/phase-11-the-audit.md) | The audit | Four defects that were green on `main`, and one rule that structurally could not fail |
 | [12](./history/phases/phase-12-more-than-one-template.md) | More than one template | A `--template` with one option, and three Next-only assumptions the second template exposed |
 | [13](./history/phases/phase-13-a-theme-that-is-an-asset.md) | A theme that is an asset | The design system extracted out of one template into a portable artifact |
+| [14](./history/phases/phase-14-a-kit-that-ships-itself.md) | A kit that ships itself | Two palettes, the identity, a responsive law with teeth, the signature opt-in, and an install that speaks your package manager |
 
 ---
 
