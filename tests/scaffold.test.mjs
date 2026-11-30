@@ -3,15 +3,27 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   scaffold,
   installRules,
   installShortcuts,
   installTemplate,
+  installTheme,
+  installThemeAssets,
   restoreGitignore,
 } from "../lib/scaffold.mjs";
 import { parseArgs } from "../src/cli.mjs";
-import { DEFAULT_SUBMODULE_URL } from "../lib/constants.mjs";
+import {
+  DEFAULT_SUBMODULE_URL,
+  DEFAULT_THEME,
+  TEMPLATE_THEME_ASSET_DESTINATION,
+  TEMPLATE_THEME_DESTINATIONS,
+  THEME_ASSETS,
+  THEME_DIR,
+} from "../lib/constants.mjs";
+
+const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const silent = () => {};
 
@@ -340,4 +352,63 @@ test("scaffold: the summary reports what actually happened", () => {
   // into the summary, so assert the files themselves exist instead.
   assert.ok(fs.existsSync(path.join(target, "AGENTS.md")));
   assert.ok(fs.existsSync(path.join(target, "CLAUDE.md")));
+});
+
+/* ── the theme installers, which were dead code ─────────────── */
+
+/*
+ * Both installers read `themes/<something>/…` WITHOUT the theme name, a path
+ * that does not exist, so `existsSync` returned false and they quietly did
+ * nothing — twice. The byte-identical guards in `tests/theme.test.mjs` kept
+ * the copies honest, so every generated app still received the right file and
+ * nothing was red. The functions were a safety net that could not catch
+ * anything: the day a template copy drifted, the scaffold would have shipped
+ * the drift while claiming it "writes the canonical theme over the template's
+ * copy".
+ *
+ * These tests call the installers DIRECTLY against a deliberately drifted
+ * target. The whole suite could pass without them, which is exactly why they
+ * exist.
+ */
+
+const CANONICAL_TOKENS = path.join(REPO_ROOT, THEME_DIR, DEFAULT_THEME, "tokens.css");
+
+test("installTheme: overwrites a drifted copy with the canonical file (the dead-code regression)", () => {
+  const target = tmp();
+  const rel = TEMPLATE_THEME_DESTINATIONS[0];
+  const dest = path.join(target, rel);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  // A drifted copy: what a template that edited its own token file would ship.
+  fs.writeFileSync(dest, "--color-primary: #ff0000; /* drifted */", "utf8");
+
+  const written = installTheme(target);
+
+  assert.equal(written, rel, "installTheme must report the file it wrote");
+  assert.equal(
+    fs.readFileSync(dest, "utf8"),
+    fs.readFileSync(CANONICAL_TOKENS, "utf8"),
+    `installTheme wrote nothing — it is reading ${THEME_DIR}/tokens.css instead of ` +
+      `${THEME_DIR}/${DEFAULT_THEME}/tokens.css and returning null silently`,
+  );
+});
+
+test("installThemeAssets: overwrites drifted opener copies with the canonical files", () => {
+  const target = tmp();
+  const destinationDir = path.join(target, TEMPLATE_THEME_ASSET_DESTINATION);
+  fs.mkdirSync(destinationDir, { recursive: true });
+  for (const file of THEME_ASSETS) {
+    fs.writeFileSync(path.join(destinationDir, file), "// drifted", "utf8");
+  }
+
+  const written = installThemeAssets(target);
+
+  assert.equal(written.length, THEME_ASSETS.length, "installThemeAssets wrote nothing");
+  for (const file of THEME_ASSETS) {
+    const canonical = path.join(REPO_ROOT, THEME_DIR, DEFAULT_THEME, "terminal", file);
+    assert.equal(
+      fs.readFileSync(path.join(destinationDir, file), "utf8"),
+      fs.readFileSync(canonical, "utf8"),
+      `${file} in the generated app is not the canonical opener`,
+    );
+  }
 });
