@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Manrope, Playfair_Display } from "next/font/google";
-
-import { MatrixTerminal } from "@/shared/ui/terminal/matrix-terminal";
 // Validated at boot: a bad DATABASE_URL or a short AUTH_SECRET fails the build
 // instead of the first request. See SDD/stacks/next.md §7.
-import "@/shared/server/env";
+import { env } from "@/shared/server/env";
+import { MatrixTerminal } from "@/shared/ui/terminal/matrix-terminal";
 import "./globals.css";
 import "@/shared/ui/terminal/matrix-terminal.css";
 
@@ -29,7 +28,22 @@ const playfair = Playfair_Display({
 export const metadata: Metadata = {
   title: { default: "[APP NAME]", template: "%s | [APP NAME]" },
   description: "[ONE-LINE DESCRIPTION]",
-  metadataBase: new URL("https://example.com"),
+  // The origin the app is deployed at. Without it every canonical URL and every
+  // OG image has no absolute origin to build on — and `undefined` is the honest
+  // default: no canonical claims less than a wrong canonical. The scaffold
+  // used to ship `new URL("https://example.com")`, which made example.com the
+  // canonical origin of every page of every app generated. Set
+  // NEXT_PUBLIC_SITE_URL (validated in src/shared/server/env.ts) when the app
+  // has a home.
+  metadataBase: env.NEXT_PUBLIC_SITE_URL ? new URL(env.NEXT_PUBLIC_SITE_URL) : undefined,
+  icons: {
+    icon: [
+      { url: "/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  manifest: "/manifest.webmanifest",
 };
 
 export default function RootLayout({

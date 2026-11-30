@@ -327,6 +327,48 @@ test("installTemplate: a template without gitignore fails instead of shipping se
   assert.throws(() => restoreGitignore(target), /no gitignore/);
 });
 
+/*
+ * The template used to have NO public/ directory: `package.json` listed
+ * "template/next/public" in `files`, the path did not exist, and npm silently
+ * dropped it — so every generated app shipped with the browser's default globe
+ * as its icon and no manifest at all. The gap survived because a missing icon
+ * breaks no gate: it typechecks, lints, tests and builds fine.
+ */
+test("scaffold: the generated app arrives with its identity (icons, manifest)", () => {
+  const parent = tmp();
+
+  const next = path.join(parent, "app-next");
+  scaffold({ target: next, template: "next", log: silent, shortcutMode: "stub" });
+  for (const rel of [
+    "public/favicon-32.png",
+    "public/apple-touch-icon.png",
+    "public/icon-192.png",
+    "public/icon-512.png",
+    "src/app/icon.svg",
+    "src/app/manifest.ts",
+  ]) {
+    assert.ok(fs.existsSync(path.join(next, rel)), `the generated app is missing ${rel}`);
+  }
+  const layout = fs.readFileSync(path.join(next, "src/app/layout.tsx"), "utf8");
+  // Comments are stripped before the example.com assertion: the regression is
+  // documented IN a comment, so testing the raw text would fail on its own
+  // explanation — a checker that trips over its own warning is broken.
+  const layoutCode = layout
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("//"))
+    .join("\n");
+  assert.match(layoutCode, /apple-touch-icon\.png/, "the layout never links the apple-touch-icon");
+  assert.match(layoutCode, /manifest\.webmanifest/, "the layout never links the manifest");
+  // The regression itself: example.com as the canonical origin of every page.
+  assert.doesNotMatch(layoutCode, /example\.com/, "metadataBase still points at example.com");
+
+  const spa = path.join(parent, "app-spa");
+  scaffold({ target: spa, template: "spa", log: silent, shortcutMode: "stub" });
+  assert.ok(fs.existsSync(path.join(spa, "public/favicon.svg")), "the spa app has no favicon");
+  const html = fs.readFileSync(path.join(spa, "index.html"), "utf8");
+  assert.match(html, /rel="icon"[^>]*favicon\.svg/, "the spa index.html never links its favicon");
+});
+
 test("scaffold --install: skips npm when the template has no package.json", () => {
   const parent = tmp();
   const target = path.join(parent, "so-regras");
