@@ -11,6 +11,7 @@ import {
   installTemplate,
   installTheme,
   installThemeAssets,
+  resolvePackageManager,
   restoreGitignore,
 } from "../lib/scaffold.mjs";
 import { parseArgs } from "../src/cli.mjs";
@@ -468,4 +469,47 @@ test("installThemeAssets: overwrites drifted opener copies with the canonical fi
       `${file} in the generated app is not the canonical opener`,
     );
   }
+});
+
+/* ── the package manager ──────────────────────────────────────────────── */
+
+test("resolvePackageManager: an explicit manager wins, no questions asked", () => {
+  for (const bin of ["npm", "pnpm", "yarn", "bun"]) {
+    assert.deepEqual(resolvePackageManager(bin, tmp()), { bin, installArgs: ["install"] });
+  }
+});
+
+test("resolvePackageManager: the lockfile already in the project decides", () => {
+  // A lockfile is a decision the developer made. Installing with a different
+  // manager writes a SECOND lockfile beside it — two sources of truth for one
+  // dependency tree, which is the arrangement the whole package fights.
+  const cases = [
+    ["pnpm-lock.yaml", "pnpm"],
+    ["yarn.lock", "yarn"],
+    ["bun.lockb", "bun"],
+    ["bun.lock", "bun"],
+    ["package-lock.json", "npm"],
+  ];
+
+  for (const [lock, expected] of cases) {
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, lock), "", "utf8");
+    assert.equal(resolvePackageManager("auto", dir).bin, expected, `${lock} must select ${expected}`);
+  }
+});
+
+test("resolvePackageManager: no lockfile falls back to an available manager", () => {
+  const chosen = resolvePackageManager("auto", tmp());
+  assert.ok(
+    ["npm", "pnpm", "yarn", "bun"].includes(chosen.bin),
+    `detected an unknown manager: ${chosen.bin}`,
+  );
+  assert.deepEqual(chosen.installArgs, ["install"]);
+});
+
+test("parseArgs: --pm accepts the known managers and auto", () => {
+  assert.equal(parseArgs(["app", "--pm", "bun"]).pm, "bun");
+  assert.equal(parseArgs(["app", "--pm", "pnpm"]).pm, "pnpm");
+  assert.equal(parseArgs(["app"]).pm, "auto");
+  assert.throws(() => parseArgs(["app", "--pm", "cargo"]), /--pm invalid/);
 });

@@ -187,14 +187,54 @@ test("the Portuguese exemption names a file that exists, and only that one", () 
   assert.ok(entries.length > 0, "the exemption list is empty; the marketing page needs one");
 
   for (const entry of entries) {
-    const full = path.join(REPO_ROOT, "template", "next", entry);
+    // An exemption lives in one of a few places now that repository markdown is
+    // scanned: inside template/next (the generated-app side of the list, which
+    // tail-matches a sandbox copy too), inside template/spa, inside themes/ (the
+    // canonical design files the templates are copies of), or at the repository
+    // root (the repository's own documents — the changelog, the phases, the
+    // stacks, the checker's own guards). Assert each one where it claims to
+    // live; an entry that exists in no place is a hole with a comment on it.
+    const roots = [
+      REPO_ROOT,
+      path.join(REPO_ROOT, "template", "next"),
+      path.join(REPO_ROOT, "template", "spa"),
+      path.join(REPO_ROOT, "themes"),
+    ];
+    const found = roots.some(
+      (root) => fs.existsSync(path.join(root, entry)) || walkExists(root, entry),
+    );
     assert.ok(
-      fs.existsSync(full),
+      found,
       `DELIBERATELY_NOT_ENGLISH names "${entry}", which does not exist. ` +
         `A stale exemption is a hole with a comment on it.`,
     );
   }
 });
+
+/**
+ * True when some file under `root` has a path ending with `tail`.
+ *
+ * The exemption list is matched on the TAIL of a path by the checker itself —
+ * one entry covers the canonical file, its copy in a template, and its copy in
+ * a generated app. This helper applies the same tail logic when asserting the
+ * entry exists, so the test and the checker agree on what an entry means.
+ */
+function walkExists(root, tail) {
+  let found = false;
+  (function walk(dir) {
+    if (found) return;
+    for (const dirent of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (dirent.name === "node_modules" || dirent.name === ".next" || dirent.name === ".git") continue;
+      const full = path.join(dir, dirent.name);
+      if (dirent.isDirectory()) walk(full);
+      else if (path.relative(root, full).split(path.sep).join("/").endsWith(tail)) {
+        found = true;
+        return;
+      }
+    }
+  })(root);
+  return found;
+}
 
 /**
  * Reads the exemption list out of the checker itself.
