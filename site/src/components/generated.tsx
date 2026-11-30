@@ -65,6 +65,32 @@ const DELIVERABLES = [
   },
 ] as const;
 
+/**
+ * One live badge, linking to the page that verifies it.
+ *
+ * The art is 20px tall and the floor is 44px — the LINK box grows, the badge
+ * inside stays centred. The floor is about the target a thumb hits, not about
+ * the picture on it.
+ *
+ * The <img> is deliberate, not next/image: the art is a remote badge rendered
+ * by shields.io on every request — next/image would need remote-patterns here
+ * to proxy a file it cannot optimize, and the badge it re-rendered would be
+ * the same one, slower.
+ */
+function Badge({ badge }: { badge: (typeof SHIELDS)[number] }) {
+  return (
+    <a
+      href={badge.href}
+      target="_blank"
+      rel="noreferrer noopener"
+      className="tap-target inline-flex items-center"
+    >
+      {/* biome-ignore lint/performance/noImgElement: remote third-party badge; the optimizer has nothing to add and a domain to allowlist. */}
+      <img src={badge.src} alt={badge.alt} height="20" />
+    </a>
+  );
+}
+
 export function Generated() {
   return (
     <Section
@@ -75,9 +101,7 @@ export function Generated() {
     >
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {SHIELDS.map((badge) => (
-          <a key={badge.src} href={badge.href} target="_blank" rel="noreferrer noopener">
-            <img src={badge.src} alt={badge.alt} height="20" />
-          </a>
+          <Badge key={badge.src} badge={badge} />
         ))}
       </div>
 
@@ -91,7 +115,12 @@ export function Generated() {
       </div>
 
       <div className="mt-8">
-        <a href={SITE.npm} target="_blank" rel="noreferrer noopener" className="button button-quiet">
+        <a
+          href={SITE.npm}
+          target="_blank"
+          rel="noreferrer noopener"
+          className="button button-quiet"
+        >
           See it on npm
         </a>
       </div>
