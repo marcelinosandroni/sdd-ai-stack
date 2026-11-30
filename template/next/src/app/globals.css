@@ -271,6 +271,75 @@
       padding-inline: var(--spacing-gutter-desktop);
     }
   }
+
+  /*
+   * The 44px floor, as one class instead of one memory.
+   *
+   * WCAG 2.5.8 sets the floor at 24px and Apple/Material settle on 44. A
+   * control that misses it is clickable with a mouse and a coin-flip with a
+   * thumb — and the failure is invisible in review, which is why it lives
+   * here rather than in each call site. Applied on purpose; the coarse-pointer
+   * backstop below catches what this misses.
+   */
+  .tap-target {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+
+  /*
+   * Fades the right edge of a horizontal scroller.
+   *
+   * The header nav holds labels and cannot always fit beside the brand and the
+   * controls on a phone. Rather than wrap — which would push the controls onto
+   * a second row and double the header height — it scrolls, and this mask is
+   * what signals it. Without it the last label is simply cut off and reads as a
+   * bug rather than as an invitation to scroll.
+   */
+  .nav-scroller {
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 12px calc(100% - 24px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 12px calc(100% - 24px),
+      transparent 100%
+    );
+  }
+  @media (min-width: 768px) {
+    .nav-scroller {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+}
+
+/*
+ * Coarse-pointer safety net.
+ *
+ * The classes above are applied deliberately, but a control added later should
+ * not silently ship a 24px target. This catches what the classes miss,
+ * restricted to coarse pointers so a mouse-driven desktop layout is untouched:
+ * `pointer: coarse` keys off how the device reports input, so a touchscreen
+ * laptop gets real targets and a mouse never does.
+ */
+@media (pointer: coarse) {
+  :where(button, [role="button"], summary, input:not([type="hidden"])) {
+    min-block-size: 44px;
+  }
+
+  /* `min-block-size` is ignored on an inline box, so this only reaches links
+     that establish a block formatting context — the standalone controls worth
+     enforcing. Links inside running text stay exempt, as WCAG 2.5.8 does. */
+  :where(a[href]:not(.tap-target-inline)) {
+    min-block-size: 44px;
+  }
 }
 
 @layer utilities {

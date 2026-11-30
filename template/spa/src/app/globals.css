@@ -100,3 +100,24 @@
 :root {
   --motion-duration: 200ms;
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   COARSE-POINTER SAFETY NET
+
+   The 44px floor is applied deliberately in this template (the header
+   controls carry it), but a control added later should not silently ship a
+   24px target. This catches what the classes miss, restricted to coarse
+   pointers so a mouse-driven desktop layout is untouched: `pointer: coarse`
+   keys off how the device reports input, so a touchscreen laptop gets real
+   targets and a mouse never does. Same law as the next template — one
+   design system, two stacks.
+   ═══════════════════════════════════════════════════════════════ */
+@media (pointer: coarse) {
+  :where(button, [role="button"], summary, input:not([type="hidden"])) {
+    min-block-size: 44px;
+  }
+
+  :where(a[href]:not(.tap-target-inline)) {
+    min-block-size: 44px;
+  }
+}

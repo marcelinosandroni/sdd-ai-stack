@@ -122,7 +122,7 @@ npx create-sdd-ai-stack my-app --shortcuts stub      # no symlink (Windows witho
 `spa` is not a smaller Next. It has no App Router, no server components, no
 `proxy.ts`, no `shadcn` — what is left is the part that was always supposed to be
 framework-independent: the SDD rules, the design tokens and the gates. Both templates
-ship the **same** `themes/matrix/tokens.css`, byte for byte, and both are gated on
+ship the **same** `themes/carbon/tokens.css`, byte for byte, and both are gated on
 every push by a matrix that reads the template list from `lib/constants.mjs` — so a
 third template gets its own CI leg without anyone editing a workflow.
 
@@ -272,7 +272,7 @@ It describes **surfaces, not products**. No token, rule or primitive names a dom
 so reusing it never requires editing it — and a rule that named one could not leave
 the project it came from.
 
-The canonical tokens live in **`themes/matrix/tokens.css`**, published in the package
+The canonical tokens live in **`themes/carbon/tokens.css`**, published in the package
 and exported at `./themes/*`. Each template carries a byte-identical copy and imports
 it, so two different stacks present the same design.
 

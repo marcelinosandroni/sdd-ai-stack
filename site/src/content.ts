@@ -33,7 +33,7 @@ export const STACK_COUNT = 12;
 /**
  * The Matrix palette, for the share card.
  *
- * It lives here and not as a read of `themes/matrix/tokens.css` for a reason that
+ * It lives here and not as a read of `themes/carbon/tokens.css` for a reason that
  * matters: Vercel builds this site with `site/` as its root, so that file is not in
  * the build context. Reading it would work locally and silently fall back in
  * production — the same design system rendered in different colours depending on where

@@ -1,3 +1,5 @@
+import { ThemeSwitcher } from "@/shared/ui/theme-switcher";
+
 /**
  * The site header.
  *
@@ -28,12 +30,15 @@ export function SiteHeader() {
           </a>
         </nav>
 
-        <a
-          href="#create"
-          className="min-h-11 rounded-md bg-primary px-4 py-2 text-body-sm font-semibold text-on-primary"
-        >
-          Create example
-        </a>
+        <div className="flex items-center gap-1">
+          <ThemeSwitcher />
+          <a
+            href="#create"
+            className="min-h-11 rounded-md bg-primary px-4 py-2 text-body-sm font-semibold text-on-primary"
+          >
+            Create example
+          </a>
+        </div>
       </div>
     </header>
   );

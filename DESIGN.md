@@ -55,13 +55,13 @@ decision; do not imitate the surface.
 
 ## 🎨 2. TOKENS (SOURCE OF TRUTH)
 
-> Tokens live in **`themes/matrix/tokens.css`** in the `@theme` block (Tailwind v4).
+> Tokens live in **`themes/carbon/tokens.css`** in the `@theme` block (Tailwind v4).
 > In your app, that file is `src/app/theme.css`, which `src/app/globals.css`
 > imports. Edit the tokens in **that** file and nowhere else.
 > **Never** write a hex literal in a component.
 
 The copy in your app is not the master: it is a verbatim copy of this package's
-`themes/matrix/tokens.css`, written at scaffold time. The copy has to live inside
+`themes/carbon/tokens.css`, written at scaffold time. The copy has to live inside
 the app because Turbopack refuses an `@import` that leaves the project root — which is
 a bundler constraint, not a design decision, and it is why a second stack imports this
 design instead of reinventing it. `check-rules` RULE 7 compares this section against
@@ -475,6 +475,6 @@ This section is the reason the rest of the document is worded the way it is.
 - ❌ **Editing this document to describe a project.** If a change is only true of your
   app, it does not belong here. `APP.md` is where that goes.
 - ❌ **A second source of truth for a token.** If a value is not in
-  `themes/matrix/tokens.css` and documented in §2, it does not exist.
+  `themes/carbon/tokens.css` and documented in §2, it does not exist.
 - ❌ **Treating §1's references as a surface to copy.** Borrow the discipline. The
   Matrix is about a number that matters on an obsidian ground, not about glowing green.

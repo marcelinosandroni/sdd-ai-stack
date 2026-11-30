@@ -5,6 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!--
+      The theme boot, before the first paint: without it a stored Phosphor
+      preference flashes Carbon on every load. A plain script tag, not an
+      inline handler (the template's lint forbids those shapes); see
+      public/theme-init.js for why the key is a literal.
+    -->
+    <script src="/theme-init.js"></script>
     <title>[APP NAME]</title>
     <meta name="description" content="[ONE-LINE DESCRIPTION]" />
   </head>

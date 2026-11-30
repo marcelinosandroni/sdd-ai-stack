@@ -1,3 +1,5 @@
+import { ThemeSwitcher } from "@/shared/ui/theme-switcher";
+
 /**
  * The site header.
  *
@@ -46,9 +48,12 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <a href="/app" className="btn-secondary tap-target whitespace-nowrap">
-          Open app
-        </a>
+        <div className="flex items-center gap-1">
+          <ThemeSwitcher />
+          <a href="/app" className="btn-secondary tap-target whitespace-nowrap">
+            Open app
+          </a>
+        </div>
       </div>
     </header>
   );

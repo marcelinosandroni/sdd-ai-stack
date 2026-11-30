@@ -54,6 +54,22 @@ export default function RootLayout({
     // page is already in. Change one and both change together — which is the whole
     // point of not hardcoding a locale inside the component.
     <html lang="pt-BR" data-scroll-behavior="smooth">
+      {/*
+        The theme boot script — BEFORE the first paint, and that timing is the
+        entire point. Without it, a visitor whose stored theme is Phosphor
+        receives Carbon HTML and watches it flip: the exact flash of wrong
+        palette that a theme picker exists to avoid.
+
+        The storage key is a literal, not an import: this string runs before
+        any bundle exists. `src/shared/lib/theme.ts` owns the typed contract,
+        and the unit there pins the key's shape so the two cannot drift.
+      */}
+      <head>
+        {/* The theme boot, before the first paint: without it a stored
+            Phosphor preference flashes Carbon on every load. A plain script
+            tag, not dangerouslySetInnerHTML — see public/theme-init.js. */}
+        <script src="/theme-init.js" />
+      </head>
       <body
         className={`${manrope.variable} ${jetbrainsMono.variable} ${playfair.variable} antialiased`}
       >

@@ -411,9 +411,9 @@ function walkTemplate(template) {
     } else {
       fail(
         `[${template}] the generated app carries the canonical theme`,
-        "src/app/theme.css differs from themes/matrix/tokens.css. Two templates " +
+        "src/app/theme.css differs from themes/carbon/tokens.css. Two templates " +
           "sharing one design is the claim; two token files is the counterexample.",
-        { expected: "byte-identical to themes/matrix/tokens.css" },
+        { expected: "byte-identical to themes/carbon/tokens.css" },
       );
     }
   }

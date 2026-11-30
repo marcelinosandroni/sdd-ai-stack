@@ -15,7 +15,7 @@
  * Drawn with the same palette as the share card and read out of `content.ts`, for the
  * same reason: a Node script cannot import a `.ts` module, and restating the hexes would
  * make this a third place to update the brand. `tests/site-seo.test.mjs` ties those
- * values to `themes/matrix/tokens.css`.
+ * values to `themes/carbon/tokens.css`.
  *
  * The facts below are the ones the site already publishes. They are not new claims:
  * they are the same numbers, in a place where there is room to read them. If one of them

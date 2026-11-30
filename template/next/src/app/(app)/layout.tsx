@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { ThemeSwitcher } from "@/shared/ui/theme-switcher";
+
 export const metadata: Metadata = {
   title: "App",
   description: "Signed-in area of the application.",
@@ -16,6 +18,7 @@ export default function AppLayout({ children }: Readonly<{ children: React.React
             <a href="/app" className="btn-ghost">
               App
             </a>
+            <ThemeSwitcher />
           </nav>
         </div>
       </header>

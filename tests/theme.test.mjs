@@ -28,7 +28,7 @@ const CANONICAL = path.join(REPO_ROOT, THEME_DIR, DEFAULT_THEME, "tokens.css");
  * The copy inside each template is not a stylistic preference. Turbopack refuses an
  * `@import` that leaves the project root:
  *
- *   FileSystemPath("").join("../../themes/matrix/tokens.css") leaves the filesystem root
+ *   FileSystemPath("").join("../../themes/carbon/tokens.css") leaves the filesystem root
  *
  * So the tokens must physically live inside the app, and the only way to keep one
  * source of truth is to copy them and watch the copies.
@@ -139,7 +139,9 @@ test("the theme ships in the package, or it cannot be reused", () => {
  * two versions behind still compiles, still lints, still passes every test, and every
  * app quietly gets a different opener than the design system documents.
  */
-const ASSET_SOURCE = path.join(REPO_ROOT, THEME_DIR, "matrix", "terminal");
+// The DEFAULT_THEME constant, not a literal: a theme rename must move this
+// test with it, and a literal here is how a rename leaves a red suite behind.
+const ASSET_SOURCE = path.join(REPO_ROOT, THEME_DIR, DEFAULT_THEME, "terminal");
 
 test("every template carries a byte-identical copy of the Matrix opener", () => {
   for (const template of TEMPLATES) {
@@ -191,5 +193,47 @@ test("a generated app receives the canonical opener, not the template's copy", (
     }
   } finally {
     fs.rmSync(target, { recursive: true, force: true });
+  }
+});
+/* ── the theme blocks: completeness, not appearance ───────────────────────
+ *
+ * Two palettes ship in one file, switched by overriding the custom
+ * properties under [data-theme]. A theme that omits a token does NOT fail to
+ * load: it inherits the value from the previous theme and the page renders
+ * ~95% correct, which is much harder to notice than an obviously broken
+ * page. So the invariant is asserted against the CSS source itself — every
+ * block restates EVERY colour token, and no block resolves a token it was
+ * supposed to define. The same contract the portfolio's theme test guards.
+ */
+test("every [data-theme] block restates every colour token of @theme", () => {
+  const css = fs.readFileSync(CANONICAL, "utf8");
+  const themeBlock = /@theme\s*\{([\s\S]*?)\n\}/.exec(css);
+  assert.ok(themeBlock, "the canonical theme declares no @theme block");
+  const base = [...new Set([...themeBlock[1].matchAll(/(--color-[a-z0-9-]+):/g)].map((m) => m[1]))];
+  assert.ok(base.length > 25, `only ${base.length} base colour tokens found — the assertion would be vacuous`);
+
+  const blocks = new Map();
+  for (const match of css.matchAll(/\[data-theme="([a-z0-9-]+)"\]\s*\{([^}]*)\}/g)) {
+    blocks.set(match[1], match[2]);
+  }
+  assert.ok(blocks.size >= 2, `expected at least two themes to switch between, found ${blocks.size}`);
+
+  // The default (DEFAULT_THEME) is restated as a block, so a reviewer compares
+  // themes against themes instead of a block against @theme.
+  assert.ok(blocks.has(DEFAULT_THEME), `the default theme "${DEFAULT_THEME}" has no [data-theme] block`);
+
+  for (const [id, body] of blocks) {
+    const defined = new Set([...body.matchAll(/(--color-[a-z0-9-]+):/g)].map((m) => m[1]));
+    const missing = base.filter((token) => !defined.has(token));
+    assert.deepEqual(
+      missing,
+      [],
+      `theme "${id}" would silently inherit ${missing.length} token(s): ${missing.join(", ")}`,
+    );
+
+    for (const value of [...body.matchAll(/--color-[a-z0-9-]+:\s*([^;]+);/g)].map((m) => m[1].trim())) {
+      assert.doesNotMatch(value, /^var\(/, `theme "${id}" resolves a token instead of defining it`);
+      assert.doesNotMatch(value.toLowerCase(), /^(todo|tbd|xxx+|changeme|placeholder|lorem ipsum|fixme|\?+)$/);
+    }
   }
 });

@@ -394,7 +394,7 @@ const HEX = /#[0-9a-fA-F]{6}/g;
  * RULE 7 — DESIGN.md and the tokens must agree.
  *
  * The token file moved out of `template/next/src/app/globals.css` and into
- * `themes/matrix/tokens.css`, so every template imports one design instead of
+ * `themes/carbon/tokens.css`, so every template imports one design instead of
  * each carrying its own copy.
  *
  * That move nearly made this rule vacuous, and that is the part worth recording:
@@ -428,10 +428,19 @@ function checkTokensAgree(repoRoot) {
   }
 
   const css = fs.readFileSync(cssPath, "utf8");
-  const fromCss = new Map();
-  for (const match of css.matchAll(/--color-([a-z-]+):\s*(#[0-9a-f]{6})/g)) {
-    fromCss.set(match[1], match[2].toLowerCase());
-  }
+
+    // The @theme block ONLY. The token file also carries [data-theme="…"]
+    // blocks that restate every colour in another palette, and matching the
+    // whole file would compare DESIGN.md against whichever theme happens to
+    // be last in the file — a red run that says nothing true. DESIGN.md §2
+    // documents the default tokens; those live in @theme.
+    const themeMatch = /@theme\s*\{([\s\S]*?)\n\}/.exec(css);
+    const cssTokensSource = themeMatch ? themeMatch[1] : css;
+
+    const fromCss = new Map();
+    for (const match of cssTokensSource.matchAll(/--color-([a-z-]+):\s*(#[0-9a-f]{6})/g)) {
+      fromCss.set(match[1], match[2].toLowerCase());
+    }
 
   // The degenerate state, refused: no tokens read means nothing was compared.
   if (fromCss.size === 0) {

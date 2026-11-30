@@ -367,6 +367,21 @@ test("scaffold: the generated app arrives with its identity (icons, manifest)", 
   assert.ok(fs.existsSync(path.join(spa, "public/favicon.svg")), "the spa app has no favicon");
   const html = fs.readFileSync(path.join(spa, "index.html"), "utf8");
   assert.match(html, /rel="icon"[^>]*favicon\.svg/, "the spa index.html never links its favicon");
+
+  // The theme boot: one file, byte-identical in both templates. A theme picker
+  // that restores the choice differently per stack is two behaviours with one
+  // name — the arrangement this package exists to avoid.
+  for (const app of [next, spa]) {
+    assert.ok(
+      fs.existsSync(path.join(app, "public/theme-init.js")),
+      `the generated app has no theme boot script (${app === next ? "next" : "spa"})`,
+    );
+  }
+  assert.equal(
+    fs.readFileSync(path.join(next, "public/theme-init.js"), "utf8"),
+    fs.readFileSync(path.join(spa, "public/theme-init.js"), "utf8"),
+    "the theme boot script diverged between templates — one design system, two stacks",
+  );
 });
 
 test("scaffold --install: skips npm when the template has no package.json", () => {
