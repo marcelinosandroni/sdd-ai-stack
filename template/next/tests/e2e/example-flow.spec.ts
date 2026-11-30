@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 const member = { "x-demo-user": "member" };
-const SIGNED_OUT = "Signed out. Examples are only listed for the signed-in owner.";
+// The empty state, not a bare paragraph: a list that says nothing reads as a
+// broken page, so the signed-out sentence lives in the designed empty state
+// (SDD/DESIGN.md §6 rule 6). Asserted by the heading — the title is the
+// contract; the description explains what to do next.
+const SIGNED_OUT = "Signed out";
 
 test.describe("Example creation flow", () => {
   test("rejects an unauthenticated submit before validating", async ({ page }) => {
@@ -16,7 +20,10 @@ test.describe("Example creation flow", () => {
     await expect(
       page.getByRole("alert").filter({ hasText: "Sign in to create an example." }),
     ).toBeVisible();
-    await expect(page.getByText(SIGNED_OUT)).toBeVisible();
+    // By role, not by text: "Signed out" appears twice — the empty state's
+    // heading and the start of its description — and a text locator that
+    // resolves to two elements is a failure, not a pass.
+    await expect(page.getByRole("heading", { name: SIGNED_OUT })).toBeVisible();
   });
 
   test("shows the field error and does not create anything", async ({ page }) => {

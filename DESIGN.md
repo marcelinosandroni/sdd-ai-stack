@@ -21,6 +21,8 @@
 | **Shipping anything UI**    | **§4b Responsive — required, and it has a test** |
 | Button, card, badge, input  | §5 Components |
 | Thinking about feedback/UX  | §6 UX        |
+| Offering a second palette   | §7 Themes    |
+| Reaching for the rain       | §8 Signature |
 
 ---
 
@@ -443,6 +445,61 @@ defect a user feels and cannot name.
 7. **Destructive actions are reversible or confirmed.** Delete asks. Undo is better.
 8. **Never trap the user in a loading state.** Anything over 1s gets progress; anything
    over 10s gets a way out.
+
+---
+
+## 🎨 7. THEMES (two palettes, one file)
+
+`themes/carbon/tokens.css` carries TWO themes in `[data-theme]` blocks, and the
+mechanism is one file on purpose: Tailwind v4 compiles every utility to
+`var(--color-*)`, so overriding the variable under a selector restyles the whole app
+without touching a component.
+
+| Theme | Ground | Accent | The register |
+| --- | --- | --- | --- |
+| **carbon** (default) | obsidian slate `#0A0D12` | neon lime `#BAF336` | §1's discipline, daily wear |
+| **phosphor** | black `#000000` | phosphor green `#39FF7A` | the film itself, for an entrance |
+
+**Rules, and why they exist:**
+
+- **A theme that omits a token does NOT fail to load.** It inherits the previous
+  theme's value and the page renders ~95% correct — far harder to notice than an
+  obviously broken page. So `tests/theme.test.mjs` asserts every block restates every
+  colour token, and that no block *resolves* a token it should define (`var()` inside
+  a theme is a no-op that looks like it worked).
+- **The default is restated as a block too**, so a reviewer compares themes against
+  themes in one place instead of a block against `@theme`.
+- **Switching is one attribute.** `src/shared/lib/theme.ts` owns the typed contract
+  (fail-safe resolver, storage key), the header carries the cycle button, and
+  `public/theme-init.js` restores the stored choice BEFORE the first paint — a theme
+  picker whose preference flashes the wrong palette on every load is worse than none.
+- **A third theme is a decision, not a copy.** It needs the completeness test to pass
+  and a reason the other two cannot serve.
+
+---
+
+## 🌧 8. SIGNATURE (the rain is opt-in)
+
+The boot rain (`themes/carbon/signature/`, copied into
+`src/shared/ui/signature/`) is the ONE place the reference is allowed to show its
+surface. §1 is explicit that the rain is not daily wear; this section is where that
+becomes concrete.
+
+- **What it is:** columns of glyphs with a bright head and a dim tail, each falling at
+  its own rate. What makes it read as the film is the structure — the head is written,
+  the tail dissolves — not the colour.
+- **When:** an entrance, a boot sequence, a splash. Not on a dashboard, not on a form,
+  not "because the page is loading" — the terminal teaser already covers that.
+- **How:** `<MatrixRain />` plus the css import, mounted deliberately. **No template
+  mounts it** — `tests/theme.test.mjs` fails if any template file references
+  `matrix-rain`, because a design system that turns its own special effects on by
+  default is a costume, not a system.
+- **Reduced motion parks it, it does not remove it:** no animation, dimmed, stable —
+  a frozen wall of characters over the reader's content is exactly what the preference
+  asks us not to do.
+- **Performance:** `will-change: transform` per column and a mask per column. Mount it
+  for an event, unmount it after. A permanently mounted rain is a battery tax wearing
+  a film reference.
 
 ---
 

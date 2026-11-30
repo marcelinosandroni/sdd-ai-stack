@@ -18,7 +18,7 @@ export function SiteHeader() {
       <div className="container-grid flex h-14 items-center justify-between gap-4">
         <a
           href="/"
-          className="flex items-center gap-2 font-mono text-sm font-semibold text-text-primary"
+          className="tap-target flex items-center gap-2 font-mono text-sm font-semibold text-text-primary"
         >
           <span className="text-primary" aria-hidden="true">
             {">_"}

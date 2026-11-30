@@ -1,3 +1,4 @@
+import { EmptyState } from "@/shared/ui";
 import type { Example } from "../domain/IExampleRepository";
 
 export function ExampleList({
@@ -7,19 +8,24 @@ export function ExampleList({
   examples: Example[];
   signedIn: boolean;
 }) {
+  // Three states, three different sentences. An empty list that says nothing
+  // reads as a broken page; one that says "nothing here yet" and shows the way
+  // out reads as a product (SDD/DESIGN.md §6: zero actions without a response).
   if (!signedIn) {
     return (
-      <p className="card text-body-sm text-text-secondary" role="status">
-        Signed out. Examples are only listed for the signed-in owner.
-      </p>
+      <EmptyState
+        title="Signed out"
+        description="Examples are only listed for the signed-in owner. Sign in with the demo header and they appear here."
+      />
     );
   }
 
   if (examples.length === 0) {
     return (
-      <p className="card text-body-sm text-text-secondary" role="status">
-        No examples yet. Submit the form to create one.
-      </p>
+      <EmptyState
+        title="No examples yet"
+        description="Submit the form and the record shows up here — that round trip is the whole example slice."
+      />
     );
   }
 

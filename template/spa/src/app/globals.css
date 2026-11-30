@@ -121,3 +121,16 @@
     min-block-size: 44px;
   }
 }
+
+/* The 44px floor, as one class instead of one memory (SDD/DESIGN.md §4b.2).
+   A control that misses it is clickable with a mouse and a coin-flip with a
+   thumb — and the failure is invisible in review, which is why it lives here
+   rather than in each call site. The coarse-pointer backstop above catches
+   what this misses. */
+.tap-target {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+}

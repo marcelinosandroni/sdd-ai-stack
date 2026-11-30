@@ -8,10 +8,12 @@ import { fileURLToPath } from "node:url";
 import {
   DEFAULT_THEME,
   TEMPLATES,
+  TEMPLATE_SIGNATURE_DESTINATION,
   TEMPLATE_THEME_ASSET_DESTINATION,
   TEMPLATE_THEME_DESTINATIONS,
   THEME_ASSETS,
   THEME_DIR,
+  THEME_SIGNATURE_ASSETS,
 } from "../lib/constants.mjs";
 import { scaffold } from "../lib/scaffold.mjs";
 
@@ -234,6 +236,58 @@ test("every [data-theme] block restates every colour token of @theme", () => {
     for (const value of [...body.matchAll(/--color-[a-z0-9-]+:\s*([^;]+);/g)].map((m) => m[1].trim())) {
       assert.doesNotMatch(value, /^var\(/, `theme "${id}" resolves a token instead of defining it`);
       assert.doesNotMatch(value.toLowerCase(), /^(todo|tbd|xxx+|changeme|placeholder|lorem ipsum|fixme|\?+)$/);
+    }
+  }
+});
+
+/* ── the signature effects, guarded the same way ─────────────────────────── */
+
+const SIGNATURE_SOURCE = path.join(REPO_ROOT, THEME_DIR, DEFAULT_THEME, "signature");
+
+test("the signature ships in the package, byte-identical, in both templates", () => {
+  for (const template of TEMPLATES) {
+    for (const file of THEME_SIGNATURE_ASSETS) {
+      const canonical = path.join(SIGNATURE_SOURCE, file);
+      const copy = path.join(
+        REPO_ROOT,
+        "template",
+        template,
+        TEMPLATE_SIGNATURE_DESTINATION,
+        file,
+      );
+      assert.ok(fs.existsSync(canonical), `${THEME_DIR}/${DEFAULT_THEME}/signature/${file} does not exist`);
+      assert.ok(
+        fs.existsSync(copy),
+        `template/${template} has no ${TEMPLATE_SIGNATURE_DESTINATION}/${file}`,
+      );
+      assert.equal(
+        fs.readFileSync(copy, "utf8"),
+        fs.readFileSync(canonical, "utf8"),
+        `template/${template}/${TEMPLATE_SIGNATURE_DESTINATION}/${file} drifted from the canonical file`,
+      );
+    }
+  }
+});
+
+test("the signature is opt-in: no template imports the boot rain", () => {
+  // A design system that turns its own special effects on by default is a
+  // costume, not a system. The files are shipped so the effect is one import
+  // away; mounting it must be a decision a developer makes on purpose.
+  for (const template of TEMPLATES) {
+    const src = path.join(REPO_ROOT, "template", template, "src");
+    if (!fs.existsSync(src)) continue;
+    for (const entry of fs.readdirSync(src, { withFileTypes: true, recursive: true })) {
+      if (!entry.isFile()) continue;
+      if (!/\.(tsx?|css)$/.test(entry.name)) continue;
+      // The signature's own folder is excluded, or the check trips over the
+      // files it exists to guard.
+      if (path.join(entry.parentPath, entry.name).includes(path.sep + "signature" + path.sep)) continue;
+      const text = fs.readFileSync(path.join(entry.parentPath, entry.name), "utf8");
+      assert.doesNotMatch(
+        text,
+        /matrix-rain/,
+        `${template}: src/${path.basename(entry.parentPath)}/${entry.name} references the boot rain — the signature is opt-in`,
+      );
     }
   }
 });
