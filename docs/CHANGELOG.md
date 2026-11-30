@@ -1,338 +1,345 @@
 # CHANGELOG
 
-Todas as mudanças relevantes deste template. Formato baseado em
-[Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento por
+All relevant changes to this template. Format based on
+[Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versioning by
 [SemVer](https://semver.org/lang/pt-BR/).
 
 ---
 
 ## [0.7.2] — 2026-10-11
 
-> **O conserto do `0.7.1` estava errado, e a verificação de novo achou isso.** Ele
-> publicava `scripts/` — e `sync-version.mjs` lê `site/src/content.ts`, que de propósito
-> não é publicado. Então o comando passava a existir na instalação e morria com `ENOENT`
-> ao ser executado. Um comando que falha é pior do que um comando que não é oferecido.
+> **The `0.7.1` fix was wrong, and checking again found it.** It published
+> `scripts/` — and `sync-version.mjs` reads `site/src/content.ts`, which is on purpose
+> not published. So the command came to exist in the install and died with `ENOENT`
+> when run. A command that fails is worse than a command that is not offered.
 
-### 🐛 `scripts/` volta para fora do pacote
+### 🐛 `scripts/` goes back outside the package
 
-O `0.7.1` resolveu o sintoma errado. A pergunta certa não era "o arquivo é publicado?",
-era "esse comando funciona para quem instalou?" — e a resposta é não: ele é ferramenta de
-manutenção do repositório, não API do pacote. Some do `files`, e pronto.
+The `0.7.1` fixed the wrong symptom. The right question was not "is the file
+published?", it was "does this command work for whoever installed it?" — and the
+answer is no: it is repository maintenance tooling, not package API. Out of `files`,
+and done.
 
-### 🔍 O que o teste afirma agora
+### 🔍 What the test asserts now
 
-`tests/package-scripts.test.mjs` lê a lista de arquivos do que o `npm pack` realmente
-produz, e afirma sobre ela:
+`tests/package-scripts.test.mjs` reads the file list of what the `npm pack` really
+produces, and asserts about it:
 
-- todo arquivo local que um script executa **existe no repositório**;
-- `scripts/` **não** é publicado — porque depende de `site/`;
-- `site/` **não** é publicado — porque é a vitrine do repositório, não parte do kit;
-- `lib/`, `bin/`, `themes/` e os dois templates **são** publicados, e a lista não está
-  vazia.
+- every local file a script executes **exists in the repository**;
+- `scripts/` is **not** published — because it depends on `site/`;
+- `site/` is **not** published — because it is the repository's storefront, not part of the kit;
+- `lib/`, `bin/`, `themes/` and the two templates **are** published, and the list is not
+  empty.
 
-As duas exclusões são afirmações, não omissões: sem elas alguém lê o array `files`,
-acha a ausência estranha e "conserta".
+The two exclusions are assertions, not omissions: without them someone reads the
+`files` array, finds the absence odd, and "fixes" it.
 
-### 🔍 Como o bug foi encontrado
+### 🔍 How the bug was found
 
-Instalando o pacote do registry e executando o comando. Não por leitura de diff, e não
-por gate local — **um gate que só roda sobre o repositório verde não diz nada sobre o
-artefato que sai dele**. Isso foi discovered duas vezes seguidas: o `0.7.0` não tinha o
-arquivo, e o `0.7.1` tinha o arquivo e mesmo assim não funcionava.
+Installing the package from the registry and running the command. Not by reading a
+diff, and not by a local gate — **a gate that only runs over the green repository says
+nothing about the artifact that leaves it**. This was discovered twice in a row: the
+`0.7.0` did not have the file, and the `0.7.1` had the file and still did not work.
 
 ---
 
 ## [0.7.1] — 2026-10-11
 
-> **O `0.7.0` anunciava `npm run version:sync` e não publicava o arquivo que esse comando
-> executa.** Quem clonou o repositório tinha o comando; quem instalou do registry recebia
-> `Cannot find module`. Este release adicionou `scripts/` ao array `files`.
+> **`0.7.0` announced `npm run version:sync` and did not publish the file that command
+> executes.** Whoever cloned the repository had the command; whoever installed from the
+> registry received `Cannot find module`. This release added `scripts/` to the `files`
+> array.
 >
-> **Ele estava certo pela razão errada** — ver [`0.7.2`](#072--2026-10-11).
+> **It was right for the wrong reason** — see [`0.7.2`](#072--2026-10-11).
 
-### 🐛 `scripts/` não estava no `files`
+### 🐛 `scripts/` was not in `files`
 
-O conserto é uma linha. O que importa é por que **nenhum teste pegou**: "o script existe
-no repositório" e "o script é publicado" são afirmações diferentes, e só a primeira era
-testada.
+The fix is one line. What matters is why **no test caught it**: "the script exists
+in the repository" and "the script is published" are different assertions, and only
+the first was tested.
 
 ---
 
 ## [0.7.0] — 2026-10-11
 
-> **O site dizia `v0.2.0` enquanto o npm já estava na `0.6.0`.** E não tinha imagem de
-> compartilhamento, sitemap, robots, ícones nem dados estruturados — ou seja, o link que
-> ia para o LinkedIn e para o WhatsApp renderizava como um título sobre um retângulo
-> vazio. O link é o canal inteiro.
+> **The site said `v0.2.0` while npm was already on `0.6.0`.** And it had no share
+> image, sitemap, robots, icons or structured data — that is, the link that went to
+> LinkedIn and WhatsApp rendered as a title over an empty rectangle. The link is the
+> whole channel.
 >
-> **Minor, e não patch:** o pacote ganha `scripts/sync-version.mjs` e os comandos
-> `version:sync` / `version:check`, que não existiam.
+> **Minor, and not patch:** the package gains `scripts/sync-version.mjs` and the
+> `version:sync` / `version:check` commands, which did not exist.
 
-### 🐛 A versão
+### 🐛 The version
 
-Não pode ser importada de `package.json`: a Vercel constrói o site com `site/` como
-root, e o `package.json` do repositório não está naquele contexto de build — a importação
-quebraria o deploy, não o teste. Então a versão é versionada no `content.ts`, escrita por
-`npm run version:sync` e **afirmada por três testes**, um deles correndo o `--check` do
-script e um proibindo que um componente guards a própria cópia.
+It cannot be imported from `package.json`: Vercel builds the site with `site/` as
+root, and the repository's `package.json` is not in that build context — the import
+would break the deploy, not the test. So the version is versioned in `content.ts`,
+written by `npm run version:sync` and **asserted by three tests**, one of them running
+the `--check` of the script and one forbidding a component from guarding its own copy.
 
-`version:check` entrou no `prepublishOnly`: publicar não pode passar com o site mentindo.
+`version:check` went into `prepublishOnly`: publishing must not pass with the site
+lying.
 
 ### 🔍 SEO
 
-OG image 1200×630, `twitter:image`, `sitemap.xml`, `robots.txt` com `Sitemap:`,
-`manifest.webmanifest`, `icon` e `apple-icon` — `public/` estava **vazia**, então o site
-não tinha ícone nenhum. JSON-LD como um `@graph` (`Person` + `WebSite` +
-`SoftwareSourceCode`), `max-image-preview:large` para o googlebot e verificação do Search
-Console por variável de ambiente, que some quando não está definida.
+OG image 1200×630, `twitter:image`, `sitemap.xml`, `robots.txt` with `Sitemap:`,
+`manifest.webmanifest`, `icon` and `apple-icon` — `public/` was **empty**, so the site
+had no icon at all. JSON-LD as an `@graph` (`Person` + `WebSite` +
+`SoftwareSourceCode`), `max-image-preview:large` for the googlebot and Search Console
+verification by environment variable, which disappears when it is not defined.
 
-**A OG image deixou de ser rota.** Era `ImageResponse` no build, e isso estava errado
-aqui: com `output: "export"` o Next emite arquivo **sem extensão**, e o host estático
-servindo devolve **Content-Type vazio** — medido, não suposto. Um crawler pode recusar
-uma imagem sem tipo declarado, e o sintoma é exatamente o card em branco que aquilo
-existia para evitar. Virou PNG com extensão.
+**The OG image stopped being a route.** It was `ImageResponse` at build, and that was
+wrong here: with `output: "export"` Next emits a file **without extension**, and the
+static host serving it returns **empty Content-Type** — measured, not supposed. A
+crawler may refuse an image with no declared type, and the symptom is exactly the
+blank card that this existed to avoid. It became a PNG with an extension.
 
-O preço de um arquivo versionado é poder envelhecer na timeline de alguém, onde não dá
-para editar. Por isso o card é **função pura** de `content.ts`: `npm run assets:card`
-desenha os três PNGs em Node puro, sem build e sem dev server, e um teste redesenha e
-compara **byte a byte**. E o card não tem versão — a versão mora na página, onde o
-script e os guardas cuidam dela.
+The price of a versioned file is being able to age on someone's timeline, where it
+cannot be edited. So the card is a **pure function** of `content.ts`: `npm run
+assets:card` draws the three PNGs in pure Node, with no build and no dev server, and a
+test redraws and compares **byte by byte**. And the card has no version — the version
+lives on the page, where the script and the guards look after it.
 
-A paleta do card vem de `OG_TOKENS` no `content.ts` porque ele não consegue ler
-`themes/matrix/tokens.css`: isso não está no contexto de build da Vercel. Leria no local
-e cairia no fallback em produção — um design system em duas cores, visível só na timeline
-dos outros. `tests/site-seo.test.mjs` amarra cada valor ao tema.
+The card's palette comes from `OG_TOKENS` in `content.ts` because it cannot read
+`themes/matrix/tokens.css`: that is not in Vercel's build context. It would read
+locally and fall back in production — a design system in two colors, visible only on
+other people's timelines. `tests/site-seo.test.mjs` ties each value to the theme.
 
-### 🔧 Correções que os próprios testes denombraram
+### 🔧 Fixes the tests themselves flagged
 
-- **`reuseExistingServer: false`** no `site/playwright.config.ts`. Um dev server na
-  porta fazia a suíte se attachar nele, e toda assertion de SEO lia `localhost` — uma
-  falha que aponta para o metadata em vez da causa. O mesmo bug que o spa template tinha.
-- **A origem canônica estava declarada duas vezes** — `SITE.url` no `content.ts` e uma
-  `const SITE = "https://…"` local no `layout.tsx`. Canonical, sitemap e robots acabariam
-  nomeando três hosts diferentes. Agora há um guard que impede a cópia de voltar.
-- **O sitemap listava fragmentos** (`/#what`). Um fragmento não é um documento: é o mesmo
-  documento, e search engines são explícitos sobre isso. Isso faria o arquivo parecer
-  completo dizendo ao crawler que o site tem cinco páginas quando tem uma.
-- `Structured data` descrevia o pacote como `SoftwareApplication`, que implica uma UI que
-  ele não tem. É `SoftwareSourceCode`.
+- **`reuseExistingServer: false`** in `site/playwright.config.ts`. A dev server on the
+  port made the suite attach to it, and every SEO assertion read `localhost` — a
+  failure that points at the metadata instead of the cause. The same bug the spa
+  template had.
+- **The canonical origin was declared twice** — `SITE.url` in `content.ts` and a
+  local `const SITE = "https://…"` in `layout.tsx`. Canonical, sitemap and robots
+  would end up naming three different hosts. Now there is a guard that prevents the
+  copy from coming back.
+- **The sitemap listed fragments** (`/#what`). A fragment is not a document: it is the
+  same document, and search engines are explicit about that. That would make the file
+  look complete while telling the crawler the site has five pages when it has one.
+- `Structured data` described the package as `SoftwareApplication`, which implies a UI
+  it does not have. It is `SoftwareSourceCode`.
 
 ---
 
 ## [0.6.0] — 2026-10-11
 
-> **Todo projeto construído com este sistema abre do mesmo jeito.** Uma notificação
-> pequena no canto inferior direito, a frase da Trinity digitando linha a linha, e um
-> clique que abre um terminal. Em dois idiomas.
+> **Every project built with this system opens the same way.** A small notification
+> in the bottom right corner, the Trinity phrase typing line by line, and a click that
+> opens a terminal. In two languages.
 >
-> E o botão "skip" foi removido porque era código morto — e isso diz mais sobre o
-> componente do que o botão dizia.
+> And the "skip" button was removed because it was dead code — and that says more
+> about the component than the button said.
 
-### ✨ `themes/matrix/terminal/` — o Matrix opener
+### ✨ `themes/matrix/terminal/` — the Matrix opener
 
-Vive no **design system**, não num template. "Para todos" quer dizer todo projeto, e
-um componente que só existe num template não é design system.
+It lives in the **design system**, not in a template. "For everyone" means every
+project, and a component that only exists in a template is not a design system.
 
-Mesmo mecanismo do `tokens.css`: os arquivos canônicos vão no pacote, cada template
-carrega uma cópia byte-a-byte, o scaffold escreve a canônica no app novo, e
-`tests/theme.test.mjs` garante que as cópias nunca divergem. Uma **cópia de
-componente** divergida não falha o build — ela só significa que cada app recebe um
-design system diferente, silenciosamente.
+Same mechanism as `tokens.css`: the canonical files go in the package, each template
+carries a byte-for-byte copy, the scaffold writes the canonical one in the new app,
+and `tests/theme.test.mjs` ensures the copies never diverge. A diverged **component
+copy** does not fail the build — it just means every app receives a different design
+system, silently.
 
 ```
-notificação → "Nova mensagem" / "New message" + a primeira linha digitando
-clique       → a mensagem inteira, revelada
-terminal     → neo@matrix:~$ , uma resposta, Escape fecha
+notification → "Nova mensagem" / "New message" + the first line typing
+click       → the whole message, revealed
+terminal     → neo@matrix:~$ , one response, Escape closes
 ```
 
-Os dois idiomas vão no arquivo. O componente lê o `<html lang>` **por conta própria** —
-não pede ao chamador. `next` (`pt-BR`) fala português, `spa` (`en`) fala inglês, e o
-mesmo componente faz os dois sem prop.
+The two languages go in the file. The component reads the `<html lang>` **by itself**
+— it does not ask the caller. `next` (`pt-BR`) speaks Portuguese, `spa` (`en`) speaks
+English, and the same component does both with no prop.
 
-### 🐛 Cinco bugs que o E2E achou, e que screenshot nenhum pegaria
+### 🐛 Five bugs the E2E found, and that no screenshot would catch
 
-**1. A notificação bloqueava o terminal.** Notificação e launcher ocupavam o mesmo
-canto, e o botão de dispensar — 44px, porque §4b.2 regra 2 — caía exatamente por
-cima do launcher. Com a notificação na tela, o terminal não abria de jeito nenhum.
-Agora a notificação **é** a affordance, e o launcher é o plano B que aparece depois.
+**1. The notification blocked the terminal.** Notification and launcher occupied the
+same corner, and the dismiss button — 44px, because §4b.2 rule 2 — fell exactly on
+top of the launcher. With the notification on screen, the terminal would not open at
+all. Now the notification **is** the affordance, and the launcher is the plan B that
+appears after.
 
-**2. Dispensar a notificação matava o terminal.** `if (dismissed) return null`
-removia o componente inteiro. Quem fechasse o toast uma vez ficava sem caminho, para
-sempre. Achei pelo teste que afirma que o launcher reaparece.
+**2. Dismissing the notification killed the terminal.** `if (dismissed) return null`
+removed the entire component. Whoever closed the toast once was left with no path,
+forever. I found it through the test that asserts the launcher reappears.
 
-**3. O componente dependia de o chamador lembrar de `lang`.** Dois templates
-passavam, um não — e o que não passava saiu em inglês numa página com
-`<html lang="pt-BR">`. Componente que exige que o chamador lembre de uma coisa é
-componente que será usado errado: §REUSABILITY aplicado a uma API em vez de um nome.
+**3. The component depended on the caller remembering `lang`.** Two templates passed
+it, one did not — and the one that did not came out in English on a page with
+`<html lang="pt-BR">`. A component that requires the caller to remember one thing is
+a component that will be used wrong: §REUSABILITY applied to an API instead of a name.
 
-**4. `reuseExistingServer: !CI` fez a suíte do spa testar o app de outra pessoa.** O
-Playwright se conectava ao que ocupasse a porta 3000 — que era **outro projeto
-inteiro** — e reportava doze falhas contra um app que ele nunca dirigiu. O CI passava,
-porque o CI passa `false`. Gate que está certo no CI e errado no notebook é gate que
-passa a ser ignorado no notebook.
+**4. `reuseExistingServer: !CI` made the spa suite test someone else's app.** The
+Playwright connected to whatever occupied port 3000 — which was **an entire other
+project** — and reported twelve failures against an app it never drove. CI passed,
+because CI passes `false`. A gate that is right in CI and wrong on the notebook is a
+gate that starts being ignored on the notebook.
 
-**5. Uma regressão que eu causei na fase 12.** Desligar `useIgnoreFile` destapou
-`test-results/` e `playwright-report/`, e o Biome passou a lintar o JSON de saída do
-próprio Playwright. Achado rodando os gates num app gerado.
+**5. A regression I caused in phase 12.** Turning off `useIgnoreFile` uncovered
+`test-results/` and `playwright-report/`, and Biome started linting the JSON output
+of Playwright itself. Found by running the gates on a generated app.
 
-### 💀 E uma peça de código morto
+### 💀 And one piece of dead code
 
-O botão "mostrar tudo agora" era inalcançável: abrir o terminal já revela a mensagem
-inteira, porque a lei é feedback imediato e ninguém quer um clique para começar uma
-animação de quatro segundos. O drama pertence à notificação, onde é teaser. Removido
-— um controle que nunca pode aparecer é um controle que ninguém testou.
+The "show everything now" button was unreachable: opening the terminal already
+reveals the whole message, because the law is immediate feedback and nobody wants a
+click to start a four-second animation. The drama belongs to the notification, where
+it is a teaser. Removed — a control that can never appear is a control nobody tested.
 
-### 🎲 Um flake, e o que ele estava dizendo
+### 🎲 A flake, and what it was saying
 
-`not.toContainText` falhou uma vez sob carga e passou 3/3 depois. Uma asserção
-negativa de texto passa no instante em que o elemento está momentaneamente limpo —
-ou seja, é uma corrida que reporta verde, que é como uma suíte "quase sempre verde"
-conquista confiança. Trocada por uma contagem positiva de trocas.
+`not.toContainText` failed once under load and passed 3/3 afterwards. A negative text
+assertion passes at the instant the element is momentarily clean — that is, it is a
+race that reports green, which is how an "almost always green" suite earns trust.
+Replaced by a positive count of changes.
 
-### 🛡 Os guards pegaram dois erros meus
+### 🛡 The guards caught two of my mistakes
 
 `tests/rules-contract.test.mjs`:
 
-- Comentar dentro de `DELIBERATELY_NOT_ENGLISH` quebrou a lista que o teste faz
-  parse. A justificativa subiu para acima do array, e o array segue literal puro —
-  que é o que faz o guard valer alguma coisa.
-- O teste companheiro tinha `"src/app/(marketing)/page.tsx"` hardcoded — exatamente o
-  erro que a regra existe para evitar. Agora lê a lista do checker.
+- Commenting inside `DELIBERATELY_NOT_ENGLISH` broke the list the test parses. The
+  justification moved above the array, and the array stays pure literal — which is
+  what makes the guard worth anything.
+- The companion test had `"src/app/(marketing)/page.tsx"` hardcoded — exactly the
+  error the rule exists to prevent. Now it reads the list from the checker.
 
-As duas exceções novas são a tabela de idiomas do design system e seu E2E em pt-BR:
-um componente que entrega dois idiomas precisa guardar o segundo em algum lugar, e um
-arquivo que a regra não enxerga seriam duas fontes de verdade para a mesma frase.
+The two new exceptions are the language table of the design system and its E2E in
+pt-BR: a component that delivers two languages needs to keep the second somewhere, and
+a file the rule cannot see would be two sources of truth for the same phrase.
 
-### 📦 Não neste PR
+### 📦 Not in this PR
 
-O **envio** não está ligado a nada. `onSend` é o único ponto de integração e é
-opcional — o terminal roda sem ele e simplesmente não vai a lugar nenhum, que é o
-teste de um ponto de integração. No `next` ficou sem prop de propósito: aquilo é um
-Server Component, e prop de função não atravessa a fronteira. O comentário mostra a
-versão de duas linhas com Server Action.
+The **sending** is not wired to anything. `onSend` is the only integration point and
+it is optional — the terminal runs without it and simply goes nowhere, which is the
+test of an integration point. In `next` it stayed without a prop on purpose: that is a
+Server Component, and a function prop does not cross the boundary. The comment shows
+the two-line version with a Server Action.
 
-Ligar a um canal real — rota de API, cliente de e-mail, Telegram — é uma decisão
-sobre destino, não sobre o componente.
+Wiring it to a real channel — API route, email client, Telegram — is a decision about
+the destination, not about the component.
 
 ---
 
 ## [0.5.0] — 2026-10-04
 
-> **O design system não é mais um portfolio. É um sistema de design.**
+> **The design system is no longer a portfolio. It is a design system.**
 >
-> A fase 11 colocou um nome no fim: um documento que se apresenta como design system
-> e ensina, no mesmo fôlego, a positioning de carreira de quem o escreveu. Isso é
-> reaproveitável em exatamente zero projetos — cada projeto é uma coisa diferente. O
-> que se reaproveita é o **design**: regras, tokens, cores, grid, responsivo, UX. Foi
-> só isso que ficou.
+> Phase 11 put a name on the end: a document that presents itself as a design system
+> and, in the same breath, teaches the career positioning of whoever wrote it. That is
+> reusable on exactly zero projects — every project is a different thing. What is
+> reused is the **design**: rules, tokens, colors, grid, responsive, UX. Only that
+> stayed.
 
 ### 🔤 `executive` → `matrix`
 
-O nome do tema **era** a persona, e a persona era portfolio. `Executive` é
-posicionamento de carreira; `Matrix` é a referência estética que dá origem ao visual —
-obsidiana, lima ácido como *sinal* em vez de decoração, monoespaçada como
-instrumentação, densidade no lugar de respiro.
+The theme's name **was** the persona, and the persona was portfolio. `Executive` is
+career positioning; `Matrix` is the aesthetic reference that gives origin to the
+visual — obsidian, acid lime as *signal* instead of decoration, monospace as
+instrumentation, density in place of breathing room.
 
-É a única coisa aqui que **quebrava** um caminho publicado, então foi feita com
-cuidado:
+It is the only thing here that **broke** a published path, so it was done with care:
 
 ```
 themes/executive/tokens.css   →   themes/matrix/tokens.css
 ```
 
-`DEFAULT_THEME` em `lib/constants.mjs` virou a fonte única, e `check-rules` (RULE 7) e
-`dogfood` agora **leem a constante** em vez de escrever o caminho. Um caminho
-hardcoded é exatamente o que sobrevive a uma renomeação e continua apontando para o
-arquivo que deixou de existir — a falha que a RULE 7 existe para pegar, um diretório
-acima.
+`DEFAULT_THEME` in `lib/constants.mjs` became the single source, and `check-rules`
+(RULE 7) and `dogfood` now **read the constant** instead of writing the path. A
+hardcoded path is exactly what survives a rename and keeps pointing at the file that
+stopped existing — the failure RULE 7 exists to catch, one directory above.
 
-> **O histórico não foi reescrito.** `specs/history/phases/*.md` e as entradas
-> antigas deste arquivo continuam dizendo `themes/executive/`, porque foi isso que
-> aconteceu em 0.4.0. Reescrever um arquivo de registro para o caminho de hoje é
-> falsificar a própria evidência. Quem documenta a renomeação é esta entrada.
+> **The history was not rewritten.** `specs/history/phases/*.md` and the old entries
+> of this file keep saying `themes/executive/`, because that is what happened in
+> 0.4.0. Rewriting a record file to the path of today is falsifying the evidence
+> itself. What documents the rename is this entry.
 
-### ✂️ O que saiu do `DESIGN.md`
+### ✂️ What left `DESIGN.md`
 
-| Antes | Agora | Por quê |
-| --- | --- | --- |
-| §1 "high-tier distributed systems **and senior executive fiscal stewardship**" | **§1 Style & Reference**, com uma **matriz de referência** | A persona não viaja. A referência estética viaja. |
-| §5 "**Executive** KPI Metric Card" — `R$ 24M/ano`, `R$ 100bi sob custódia` | **Stat card** — qualquer contagem, duração, delta | Um componente com substantivo de domínio não é reutilizável. |
-| §5 "Project Showcase & **Technical Recruiter Drawer**" — Role, Team Size, Direct Fiscal Impact | **Detail drawer / expandable row** — o que é, por quê, o que faz, o que mediu | Era 100% portfolio. |
-| §5 "Architecture Diagrams & Interactive System Flow" | **Node & link diagram** | O padrão é genérico e útil; o nome e o enquadramento é que não eram. |
-| §5 "Chips & **Technology Taxonomy** Badges" | **Badges & tags** | Idem. |
-| §4 "large modules (Hero, **Metrics Matrix, Case Studies**)… museum-grade **portfolio** presence" | regra de ritmo, neutra | A frase mais explicitamente de portfolio do documento. |
-| §4 "information density that engineering leaders and **recruiters** appreciate" | densidade é propriedade do conteúdo, não uma configuração global | O "appreciate" era o objetivo, não a regra. |
-| §2 cores: 3 tabelas misturando superfície, texto e **significado de negócio** (`ROI`, `SLA up`, `pipeline stages`) | **3 rampas separadas**: *surfaces* (profundidade) · *text* (contraste) · *signals* (significado) | A separação é o que torna a paleta reutilizável. Uma cor que significa "ROI" não serve em outro domínio. |
+|| Before | Now | Why ||
+|| --- | --- | --- |
+|| §1 "high-tier distributed systems **and senior executive fiscal stewardship**" | **§1 Style & Reference**, with a **reference matrix** | The persona does not travel. The aesthetic reference travels. |
+|| §5 "**Executive** KPI Metric Card" — `R$ 24M/ano`, `R$ 100bi sob custódia` | **Stat card** — any count, duration, delta | A component with a domain noun is not reusable. |
+|| §5 "Project Showcase & **Technical Recruiter Drawer**" — Role, Team Size, Direct Fiscal Impact | **Detail drawer / expandable row** — what it is, why, what it does, what it measured | It was 100% portfolio. |
+|| §5 "Architecture Diagrams & Interactive System Flow" | **Node & link diagram** | The pattern is generic and useful; the name and the framing were not. |
+|| §5 "Chips & **Technology Taxonomy** Badges" | **Badges & tags** | Same. |
+|| §4 "large modules (Hero, **Metrics Matrix, Case Studies**)… museum-grade **portfolio** presence" | neutral rhythm rule | The most explicitly portfolio phrase in the document. |
+|| §4 "information density that engineering leaders and **recruiters** appreciate" | density is a property of the content, not a global setting | The "appreciate" was the goal, not the rule. |
+|| §2 colors: 3 tables mixing surface, text and **business meaning** (`ROI`, `SLA up`, `pipeline stages`) | **3 separate ramps**: *surfaces* (depth) · *text* (contrast) · *signals* (meaning) | The separation is what makes the palette reusable. A color that means "ROI" does not serve in another domain. |
 
-### ➕ O que entrou
+### ➕ What went in
 
-- **Matriz de referência** (§1): Matrix, Linear/Vercel, Swiss publishing, Stripe Press —
-  cada um com *o que se toma* e *o que não se toma*. A entrada do Matrix diz, sem
-  rodeios, que o lime é status e não enfeite: um borrão verde piscando não é referência
-  Matrix; um número que importa é.
-- **§REUSABILITY**, a meta-regra: ❌ substantivo de domínio no nome de uma regra,
-  ❌ valor de um projeto como exemplo, ❌ editar o `DESIGN.md` para descrever um projeto
-  (isso vai no `APP.md`), ❌ segunda fonte da verdade para um token.
-- **§6 UX** ganhou três itens que faltavam e não dependem de domínio: estado vazio é
-  um estado; ação destrutiva é reversível ou confirmada; ninguém fica preso em loading.
-- **Testes na §2** que dizem *quando* uma cor de acento é erro, não só *quando não pode*.
+- **Reference matrix** (§1): Matrix, Linear/Vercel, Swiss publishing, Stripe Press —
+  each with *what is taken* and *what is not taken*. The Matrix entry says, without
+  hedging, that lime is status and not ornament: a blinking green blur is not a Matrix
+  reference; a number that matters is.
+- **§REUSABILITY**, the meta-rule: ❌ domain noun in the name of a rule, ❌ a value of
+  one project as an example, ❌ editing `DESIGN.md` to describe a project (that goes
+  in `APP.md`), ❌ second source of truth for a token.
+- **§6 UX** gained three items that were missing and do not depend on the domain:
+  empty state is a state; a destructive action is reversible or confirmed; nobody gets
+  stuck in loading.
+- **Tests in §2** that say *when* an accent color is an error, not just *when it
+  cannot be*.
 
-### 🐛 O router do `DESIGN.md` apontava para seções erradas
+### 🐛 The router of `DESIGN.md` pointed at the wrong sections
 
-`§5 Layout` e `§7 UX`. As seções são **§4** e **§6**. Quem seguia o roteiro lia
-componentes quando queria layout, e caía no fim do arquivo procurando UX.
+`§5 Layout` and `§7 UX`. The sections are **§4** and **§6**. Whoever followed the
+route read components when they wanted layout, and ended up at the end of the file
+looking for UX.
 
-Corrigido ao reorganizar, e agora o router lista §1 — que antes não tinha entrada
-mesmo sendo a seção que decide o resto.
+Fixed while reorganizing, and now the router lists §1 — which before had no entry
+despite being the section that decides the rest.
 
-### 📄 A página de marketing do template
+### 📄 The marketing page of the template
 
-`template/next/src/app/(marketing)/page.tsx` é o que **todo consumidor recebe** como
-primeira tela, e vinha com `Executive Engineering`, `Ação Executiva`, `R$ 24M` e
-`Assets sob custódia`. Conteúdo neutro agora: produto, throughput, latência,
-disponibilidade.
+`template/next/src/app/(marketing)/page.tsx` is what **every consumer receives** as
+the first screen, and it came with `Executive Engineering`, `Ação Executiva`, `R$ 24M`
+and `Assets sob custódia`. Neutral content now: product, throughput, latency,
+availability.
 
-> A página continua em português — é dívida já registrada (a `check-rules` não varre
-> `.md`, e por isso o `CHANGELOG` também escapou). Esta entrada é sobre conteúdo de
-> portfolio, não sobre idioma.
+> The page is still in Portuguese — it is debt already recorded (`check-rules` does
+> not scan `.md`, and that is why the `CHANGELOG` also escaped). This entry is about
+> portfolio content, not about language.
 
 ---
 
 ## [0.4.0] — 2026-10-04
 
-> **Um `--template` com uma opção só, e três suposições que só o segundo template
-> tornou visíveis.** Nenhuma delas podia ser encontrada com um template só.
-> Registro completo:
+> **A `--template` with only one option, and three assumptions that only the second
+> template made visible.** None of them could be found with a single template. Full
+> record:
 > [`phase-12-more-than-one-template.md`](../specs/history/phases/phase-12-more-than-one-template.md).
 
 ### ✨ `template/spa` — Vite 7 + React 19
 
-Não é um Next menor: sem App Router, sem server components, sem `proxy.ts`, sem
-`shadcn`, sem pass de prerender. O que sobra é a parte que sempre deveria ter sido
-independente de framework — as regras SDD, os tokens de design e os gates.
+It is not a smaller Next: no App Router, no server components, no `proxy.ts`, no
+`shadcn`, no prerender pass. What is left is the part that should always have been
+independent of framework — the SDD rules, the design tokens and the gates.
 
-Uma fatia vertical em `domain / application / infrastructure / ui`, cinco testes
-unitários, cinco E2E contra o **build de produção**, e o **mesmo**
-`themes/executive/tokens.css` byte a byte.
+A vertical slice in `domain / application / infrastructure / ui`, five unit tests,
+five E2E against the **production build**, and the **same**
+`themes/executive/tokens.css` byte for byte.
 
 ```
-template/spa   typecheck → exit 0 · lint → 1 info (aviso pré-existente de schema)
+template/spa   typecheck → exit 0 · lint → 1 info (pre-existing schema warning)
                test → 5 passed · build → ✓ 137 modules transformed · test:e2e → 5 passed
 dogfood        → ✓ 12 checks passed across 2 templates (next, spa)
 ```
 
-**Por que frontend e não backend.** A fase 12 tinha um segundo problema: sete rule sets
-de backend (Go, Python, Java, .NET) não têm caminho `npx` — um usuário Python recebe
-regras e nenhum projeto. Isso **não** foi resolvido aqui, e o motivo está escrito. Um
-SPA Vite responde à pergunta com nitidez, porque não compartilha quase nada com o Next
-abaixo da superfície — e é o único segundo template que ainda fecha o laço da fase 13,
-consumindo os mesmos tokens. Um template FastAPI responderia à pergunta de framework e
-deixaria o design system ainda soldado a um stack. A lacuna do backend está listada no
-ROADMAP como **conhecida e não agendada**, em vez de ser abandonada em silêncio.
+**Why frontend and not backend.** Phase 12 had a second problem: seven backend rule
+sets (Go, Python, Java, .NET) have no `npx` path — a Python user receives rules and
+no project. That was **not** solved here, and the reason is written down. A Vite SPA
+answers the question with sharpness, because it shares almost nothing with Next below
+the surface — and it is the only second template that still closes the loop of phase
+13, consuming the same tokens. A FastAPI template would answer the framework question
+and leave the design system still welded to one stack. The backend gap is listed in
+the ROADMAP as **known and not scheduled**, instead of being abandoned in silence.
 
-### 🐛 `create-feature` era uma skill só do Next
+### 🐛 `create-feature` was a Next-only skill
 
-Emitia incondicionalmente, em qualquer app onde rodasse:
+It emitted unconditionally, in any app where it ran:
 
 ```ts
 import "server-only";
@@ -340,171 +347,175 @@ import { revalidatePath, updateTag } from "next/cache";
 import { ForbiddenError, requireUser, UnauthorizedError } from "@/shared/server/auth";
 ```
 
-`server-only` e `next/cache` são pacotes do Next; `@/shared/server/auth` só existe no
-template Next. Então **toda fatia gerada fora de um app Next não passava no
-typecheck** — e nenhum gate podia dizer, porque não havia um segundo app para
-typecheck. É a mesma forma do `create-feature.sh` apagado na fase 11: um arquivo com um
-caminho testado e um caminho documentado, e só um deles exercitado.
+`server-only` and `next/cache` are Next packages; `@/shared/server/auth` only exists
+in the Next template. So **every generated slice outside a Next app failed
+typecheck** — and no gate could say so, because there was no second app to typecheck.
+It is the same shape of the `create-feature.sh` deleted in phase 11: one file with a
+tested path and a documented path, and only one of them exercised.
 
-**Entregue:** `detectStack()` lê o app (`next.config.ts`, com fallback para a
-dependência `next`) e as partes específicas do Next viraram constantes pré-computadas.
-Os cinco passos de uma escrita são iguais nos dois stacks; só a maquinaria muda — então
-as diferenças são substituídas, não duplicadas. O teste prova **os dois lados**: a
-fatia do SPA não tem `next/`, `@/shared/server/` nem `server-only`, **e** a do Next
-continua recebendo `"use server"` e `next/cache`.
+**Delivered:** `detectStack()` reads the app (`next.config.ts`, with fallback to the
+`next` dependency) and the Next-specific parts became pre-computed constants. The
+five steps of a write are the same in both stacks; only the machinery changes — so
+the differences are substituted, not duplicated. The test proves **both sides**: the
+SPA slice has no `next/`, `@/shared/server/` nor `server-only`, **and** the Next one
+keeps receiving `"use server"` and `next/cache`.
 
-### 🐛 `npm run lint` nunca funcionou dentro de um template
+### 🐛 `npm run lint` never worked inside a template
 
 ```
 Biome couldn't find an ignore file in the following folder: …\template\next
 ```
 
-O npm packer nunca inclui um arquivo chamado literalmente `.gitignore` — é um dos
-ignores padrão dele. Por isso cada template o guarda como `gitignore`, e
-`restoreGitignore()` o renomeia no app gerado. Ou seja: **a cópia de trabalho do
-template não tem `.gitignore`**, e o Biome com `useIgnoreFile: true` simplesmente não
-sobe.
+The npm packer never includes a file called literally `.gitignore` — it is one of its
+standard ignores. That is why each template stores it as `gitignore`, and
+`restoreGitignore()` renames it in the generated app. That is: **the working copy of
+the template has no `.gitignore`**, and Biome with `useIgnoreFile: true` simply does
+not come up.
 
-Ficou invisível porque o CI linta o app **gerado**, onde o `.gitignore` existe. A falha
-estava no primeiro lugar onde um developer chega, e ninguém a reportou, porque ninguém
-rodava ali.
+It stayed invisible because the CI lints the **generated** app, where the `.gitignore`
+exists. The failure was in the first place where a developer arrives, and nobody
+reported it, because nobody ran there.
 
-**Entregue:** `useIgnoreFile: false` nos dois templates, com `files.includes` como lista
-autoritativa. Ligar isso destapou **erros de lint reais que ninguém tinha visto**, e
-todos corrigidos — inclusive um **bug de CSS meu**: ao mover o tema para fora do
-`globals.css` na fase 13, deixei as duas declarações do micro-dot grid na raiz do
-`@layer`, fora de qualquer regra. CSS inválido, descartado em silêncio pelo browser, e
-invisível para o `next build`.
+**Delivered:** `useIgnoreFile: false` in both templates, with `files.includes` as the
+authoritative list. Turning this on uncovered **real lint errors nobody had seen**,
+and all fixed — including a **CSS bug of mine**: when moving the theme out of
+`globals.css` in phase 13, I left the two declarations of the micro-dot grid at the
+root of the `@layer`, outside any rule. Invalid CSS, silently discarded by the
+browser, and invisible to `next build`.
 
-### 🐛 `check-facts` lia um loop de três
+### 🐛 `check-facts` read a loop of three
 
-`essentialCount()` casava o **primeiro** `for f in …` do `release.yml`. Ao tornar
-aquele guard por-template, dois loops novos apareceram e o checker os ignorou em
-silêncio — o número reportado **caiu** enquanto o requisito real **subia**.
+`essentialCount()` matched the **first** `for f in …` of the `release.yml`. When
+making that guard per-template, two new loops appeared and the checker ignored them
+in silence — the reported number **fell** while the real requirement **rose**.
 
-Um checker que lê parte do que verifica é tão errado quanto um que não lê nada, e não é
-mais honesto a respeito. Agora conta todos os loops, e o motivo está na função.
+A checker that reads part of what it verifies is as wrong as one that reads nothing,
+and no more honest about it. Now it counts all the loops, and the reason is in the
+function.
 
-### 🔗 Uma fonte de verdade, cinco leitores
+### 🔗 One source of truth, five readers
 
-O CLI, o `dogfood`, o job de template do CI (agora uma **matrix**) e os dois guards do
-release leem a mesma constante `TEMPLATES`. O `next` hardcoded no `dogfood` é agora
-assertado **ausente** — assertar a presença da correção passaria igual com
-`template: "next"` escrito na linha de baixo.
+The CLI, the `dogfood`, the template job of the CI (now a **matrix**) and the two
+guards of the release read the same constant `TEMPLATES`. The `next` hardcoded in the
+`dogfood` is now asserted **absent** — asserting the presence of the fix would pass
+just the same with `template: "next"` written on the line below.
 
-### 📖 Fases 11, 12 e 13 fechadas
+### 📖 Phases 11, 12 and 13 closed
 
-A fase 11 tinha registrado um terceiro gap ("cinco stacks documentados e ausentes") que
-**era falso**: nenhum arquivo prometia aquilo, e as únicas duas ocorrências dos nomes
-eram escritas pela própria auditoria. Corrigido, e o roteiro agora tem um guard que
-exige que todo arquivo nele nomeado exista — e o inverso, porque um arquivo de regra
-não linkado é uma regra que nenhum agente abre.
+Phase 11 had recorded a third gap ("five stacks documented and absent") that **was
+false**: no file promised that, and the only two occurrences of the names were written
+by the audit itself. Fixed, and the roadmap now has a guard that requires every file
+named in it to exist — and the inverse, because an unlinked rule file is a rule that
+no agent opens.
 
 ---
 
-## [0.4.0-rc.1 — arquivado como 0.4.0]
+## [0.4.0-rc.1 — filed as 0.4.0]
 
-> **A primeira fase deste repositório que começou reendere o código em vez de
-> rodá-lo.** As fases 3 a 10 acharam bugs *executando* alguma coisa. Esta fase viu
-> viu quatro defeitos, três lacunas de produto e **uma regra que estruturalmente
-> não podia falhar** — todos verdes em `main`. Registro completo:
-> [`phase-11-the-audit.md`](../specs/history/phases/phase-11-the-audit.md) e
+> **The first phase of this repository that started by re-reading the code instead of
+> running it.** Phases 3 to 10 found bugs *executing* something. This phase saw four
+> defects, three product gaps and **one rule that structurally could not fail** — all
+> green on `main`. Full record:
+> [`phase-11-the-audit.md`](../specs/history/phases/phase-11-the-audit.md) and
 > [`phase-13-a-theme-that-is-an-asset.md`](../specs/history/phases/phase-13-a-theme-that-is-an-asset.md).
 
-### 🐛 O `.sh` que o doc mandava rodar e a CI nunca testava
+### 🐛 The `.sh` that the doc told you to run and the CI never tested
 
-`SKILLS/create-feature/SKILL.md` documentava `bash create-feature.sh`, e esse script
-**não gerava teste** — só o `.mjs` gerava. Todo agente em Linux ou macOS caía no
-caminho sem cobertura: exatamente o bug que a fase 8 declarara fechado.
+`SKILLS/create-feature/SKILL.md` documented `bash create-feature.sh`, and that script
+**generated no test** — only the `.mjs` did. Every agent on Linux or macOS fell into
+the path without coverage: exactly the bug that phase 8 had declared closed.
 
-**Entregue:** o espelho foi apagado, o doc aponta para a entrada única, e
-`tests/skill-entrypoints.test.mjs` impede que ele volte.
+**Delivered:** the mirror was deleted, the doc points to the single entry, and
+`tests/skill-entrypoints.test.mjs` prevents it from coming back.
 
-### 🐛 A regra de inglês que nunca disparou
+### 🐛 The English rule that never fired
 
-`check-rules` RULE 1 existe, está no CI, e passou sobre um design system inteiro
-documentado em português. Três motivos independentes — e foi preciso corrigir os três:
+`check-rules` RULE 1 exists, it is in the CI, and it passed over an entire design
+system documented in Portuguese. Three independent reasons — and it took fixing all
+three:
 
-1. A lista de padrões nasceu de **uma string lembrada**. Quinze padrões depois, seguia
-   verde: padrão que ninguém pensou não captura nada.
-2. Ela **nunca olhava `template/next/src`** — só rodava quando o argumento era um app
-   *gerado*, e o CI não passa argumento. O código que o consumidor recebe era
-   justamente o único lugar onde a lei de idioma nunca fora aplicada.
-3. Os padrões eram **case-sensitive**, e os culpados reais são cabeçalhos
-   capitalizados (`/* ── Superfícies ── */`). Isso só apareceu porque o guard foi
-   plantado à mão.
+1. The list of patterns was born from **one remembered string**. Fifteen patterns
+   later, it was still green: a pattern nobody thought of captures nothing.
+2. It **never looked at `template/next/src`** — it only ran when the argument was a
+   *generated* app, and the CI passes no argument. The code the consumer receives was
+   precisely the only place where the language law had never been applied.
+3. The patterns were **case-sensitive**, and the real culprits are capitalized
+   headers (`/* ── Superfícies ── */`). That only appeared because the guard was
+   planted by hand.
 
-**Entregue:** lista curada e case-insensitive, template percorrido sempre, uma única
-exceção deliberada nomeada no checker e verificada como existente. `check-facts` e
-`check-docs` também deixaram de imprimir português.
+**Delivered:** a curated and case-insensitive list, template traversed always, a
+single deliberate exception named in the checker and verified as existing. `check-facts`
+and `check-docs` also stopped printing Portuguese.
 
-### 🐛 O ROADMAP mentindo sobre si mesmo
+### 🐛 The ROADMAP lying about itself
 
-Duas seções `## 🧭 Planned`, fases 6–10 fechadas fora da tabela de fechadas, fases 9 e
-10 nunca arquivadas — e um `[-]` da fase 6 no PLAN **desde a fase 8**, apontando para
-trabalho concluído, num arquivo cuja própria regra diz que existe exatamente um `[-]`.
+Two sections `## 🧭 Planned`, phases 6–10 closed outside the closed table, phases 9
+and 10 never archived — and a `[-]` from phase 6 in the PLAN **since phase 8**,
+pointing to completed work, in a file whose own rule says there is exactly one `[-]`.
 
-**Entregue:** uma seção `Planned`, uma seção de fases fechadas em detalhe, os dois
-arquivos de histórico que faltavam e o `[-]` obsoleto removido.
+**Delivered:** one `Planned` section, one section of closed phases in detail, the two
+history files that were missing and the obsolete `[-]` removed.
 
-### 🐛 O README listava 3 de 8 skills
+### 🐛 The README listed 3 of 8 skills
 
-Dois lugares, duas listas erradas: 3 de 8 na tabela, 6 de 8 no esboço da árvore.
+Two places, two wrong lists: 3 of 8 in the table, 6 of 8 in the tree sketch.
 
-O conserto óbvio — ensinar `check:facts` um novo tipo de claim — é o lugar errado, e o
-motivo vale registrar: `check-facts` **recalcula um número**. Uma tabela com 3 de 8, um
-título duplicado e uma fase fechada sem arquivo são claims **estruturais** — propriedades
-que o documento precisa ter. Juntar os dois tipos num script só daria um exit code para
-dois tipos de falha, com mensagens misturadas.
+The obvious fix — teaching `check:facts` a new type of claim — is the wrong place, and
+the reason is worth recording: `check-facts` **recalculates a number**. A table with 3
+of 8, a duplicated title and a closed phase without a file are **structural** claims —
+properties the document needs to have. Putting the two types in a single script would
+give one exit code for two types of failure, with mixed messages.
 
-**Entregue:** o README lista as 8 (com uma coluna "ships to you?"), e os claims
-estruturais vivem em `tests/docs-structure.test.mjs`.
+**Delivered:** the README lists the 8 (with a column "ships to you?"), and the
+structural claims live in `tests/docs-structure.test.mjs`.
 
-### ✨ O tema virou um artefato, não uma linha dentro de um template
+### ✨ The theme became an artifact, not a line inside a template
 
-Os tokens saíram de `template/next/src/app/globals.css` para
-**`themes/executive/tokens.css`** — fonte canônica, publicada no pacote e exportada em
-`./themes/*`.
+The tokens left `template/next/src/app/globals.css` for
+**`themes/executive/tokens.css`** — canonical source, published in the package and
+exported in `./themes/*`.
 
-A primeira tentativa importava o arquivo de fora e o **Turbopack recusou o build**:
+The first attempt imported the file from outside and **Turbopack refused the build**:
 
 ```
 FileSystemPath("").join("../../themes/executive/tokens.css") leaves the filesystem root
 ```
 
-Então os tokens precisam viver dentro do app, e isso dita a forma final: uma fonte de
-verdade, uma cópia byte-a-byte por template, e um guard que falha quando as cópias
-divergem. Verificado com **build real**: o bundle emitido contém
-`--color-primary:#baf336` e `bg-surface-raised` — utilitário que só existe se o token
-foi registrado via `@theme` no arquivo importado.
+So the tokens need to live inside the app, and that dictates the final shape: one
+source of truth, a byte-for-byte copy per template, and a guard that fails when the
+copies diverge. Verified with a **real build**: the emitted bundle contains
+`--color-primary:#baf336` and `bg-surface-raised` — a utility that only exists if the
+token was registered via `@theme` in the imported file.
 
-E o RULE 7 quase ficou **vacuoso** na mudança: ele compara dois arquivos procurando
-tokens em um deles, então apontá-lo para um arquivo sem nenhum daria *zero achados e run
-verde*. Agora ele **falha quando lê zero tokens** e imprime quanto comparou:
+And RULE 7 almost became **vacuous** in the change: it compares two files looking for
+tokens in one of them, so pointing it at a file with none would give *zero findings
+and a green run*. Now it **fails when it reads zero tokens** and prints how many it
+compared:
 
 ```
 (RULE 7 compared 35 tokens against 27 documented)
 ```
 
-### 📖 ROADMAP, PLAN e histórico
+### 📖 ROADMAP, PLAN and history
 
-Fase 11 e fase 13 fechadas e arquivadas. A fase 12 (um segundo template, com `dogfood`
-generalizado para N templates) segue aberta — ela **continua no ROADMAP** em vez de ter
-sido descartada em silêncio, porque "o pipeline funciona para mais de um template" só é
-verdade quando existe um segundo template para percorrer.
+Phase 11 and phase 13 closed and archived. Phase 12 (a second template, with `dogfood`
+generalized to N templates) remains open — it **continues in the ROADMAP** instead of
+having been discarded in silence, because "the pipeline works for more than one
+template" is only true when there is a second template to walk through.
 
-**Nota de dívida:** este CHANGELOG está em português, e as entradas acima seguem o
-dialeto do arquivo. `check-rules` não varre `.md` em modo de repositório, então ninguém
-percebeu. É a próxima coerção de idioma.
+**Debt note:** this CHANGELOG is in Portuguese, and the entries above follow the
+dialect of the file. `check-rules` does not scan `.md` in repository mode, so nobody
+noticed. It is the next language coercion.
 
-**Correção de última hora:** a auditoria desta fase reportou um terceiro gap — "cinco
-stacks documentados pelo nome e sem conteúdo (`api.md`, `observability.md`,
-`security.md`, `docker.md`, `rust.md`)". **Era falso.** O roteiro em `stacks/README.md`
-lista exatamente os arquivos que existem; um `grep` por esses cinco nomes só encontra
-duas ocorrências, ambas escritas nesta mesma fase. Não se escreveu nenhum dos cinco
-arquivos: isso seria adicionar ~1.000 linhas de regras para satisfazer um achado que nunca
-existiu. O roteiro agora tem um guard (`tests/docs-structure.test.mjs`) que exige que
-todo arquivo nele nomeado exista — que é a superfície real de promessa de um roteiro.
+**Last-minute correction:** the audit of this phase reported a third gap — "five
+stacks documented by name and without content (`api.md`, `observability.md`,
+`security.md`, `docker.md`, `rust.md`)". **It was false.** The roadmap in
+`stacks/README.md` lists exactly the files that exist; a `grep` for those five names
+finds only two occurrences, both written in this same phase. None of the five files
+was written: that would mean adding ~1.000 lines of rules to satisfy a finding that
+never existed. The roadmap now has a guard (`tests/docs-structure.test.mjs`) that
+requires every file named in it to exist — which is the real promise surface of a
+roadmap.
 
 ---
 
