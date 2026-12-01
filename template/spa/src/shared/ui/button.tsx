@@ -22,7 +22,11 @@ const buttonVariants = cva(
       },
       size: {
         sm: "h-8 px-3 text-sm",
-        md: "h-10 px-4 text-sm",
+        // 44px is the design law's floor for a target a thumb hits
+        // (DESIGN.md §4b rule 2), and the default size is the one a
+        // generated form ships — h-10 measured 40px and the SPA's design
+        // spec named the submit button the day it learned to look.
+        md: "min-h-11 px-4 text-sm",
         lg: "h-12 px-6 text-base",
       },
     },
