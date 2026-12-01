@@ -105,12 +105,22 @@ npx create-sdd-ai-stack my-app                       # template (default: next)
 npx create-sdd-ai-stack my-app --template next       # Next.js 16 App Router
 npx create-sdd-ai-stack my-app --template spa        # Vite + React 19 SPA
 npx create-sdd-ai-stack my-app --rules-only          # rules only
-npx create-sdd-ai-stack my-app --install             # runs npm install
+npx create-sdd-ai-stack my-app --install             # runs <pm> install
+npx create-sdd-ai-stack my-app --pm bun              # force the package manager
 npx create-sdd-ai-stack my-app --git                 # git init + first commit
 npx create-sdd-ai-stack my-app --submodule           # SDD/ as a git submodule
 npx create-sdd-ai-stack my-app --submodule <url>     # from your fork
 npx create-sdd-ai-stack my-app --shortcuts stub      # no symlink (Windows without dev mode)
 ```
+
+#### Which package manager, and why it is a flag
+
+`--pm <npm|pnpm|yarn|bun|auto>` (default `auto`). Auto-detection answers with the
+lockfile already in the project, because installing with a second manager writes a
+**second lockfile beside it** — two sources of truth for one dependency tree. With
+no lockfile, detection walks pnpm → yarn → bun → npm, and npm is the floor every
+template is gated on in CI. An explicit `--pm` skips detection entirely: the
+developer may want a manager this host does not have yet.
 
 #### The two templates
 
@@ -122,7 +132,7 @@ npx create-sdd-ai-stack my-app --shortcuts stub      # no symlink (Windows witho
 `spa` is not a smaller Next. It has no App Router, no server components, no
 `proxy.ts`, no `shadcn` — what is left is the part that was always supposed to be
 framework-independent: the SDD rules, the design tokens and the gates. Both templates
-ship the **same** `themes/matrix/tokens.css`, byte for byte, and both are gated on
+ship the **same** `themes/carbon/tokens.css`, byte for byte, and both are gated on
 every push by a matrix that reads the template list from `lib/constants.mjs` — so a
 third template gets its own CI leg without anyone editing a workflow.
 
@@ -272,7 +282,7 @@ It describes **surfaces, not products**. No token, rule or primitive names a dom
 so reusing it never requires editing it — and a rule that named one could not leave
 the project it came from.
 
-The canonical tokens live in **`themes/matrix/tokens.css`**, published in the package
+The canonical tokens live in **`themes/carbon/tokens.css`**, published in the package
 and exported at `./themes/*`. Each template carries a byte-identical copy and imports
 it, so two different stacks present the same design.
 

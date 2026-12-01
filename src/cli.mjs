@@ -16,8 +16,10 @@ OPTIONS
   --template <${TEMPLATES.join("|")}|none>   Project template (default: ${DEFAULT_TEMPLATE})
   --rules-only            Install only the rules (no app), into ./SDD
   --submodule [url]       Install ./SDD as a git submodule (default: the official repo)
-  --no-install            Do not run npm install
-  --install               Run npm install (default: does not run)
+  --pm <npm|pnpm|yarn|bun|auto>
+                          Package manager for the install step (default: auto)
+  --no-install            Do not install dependencies
+  --install               Install dependencies (default: does not install)
   --git / --no-git        git init + first commit (default: does not run)
   --shortcuts <auto|stub|symlink>
                           How to create the root shortcuts (default: auto)
@@ -37,12 +39,16 @@ DOCS
   https://github.com/marcelinosandroni/sdd-ai-stack
 `;
 
+/** The package managers an install may run with, in detection order. */
+export const PACKAGE_MANAGERS = ["npm", "pnpm", "yarn", "bun"];
+
 export function parseArgs(argv) {
   const opts = {
     name: null,
     template: DEFAULT_TEMPLATE,
     install: false,
     git: false,
+    pm: "auto",
     submodule: null,
     rulesOnly: false,
     shortcutMode: "auto",
@@ -72,6 +78,16 @@ export function parseArgs(argv) {
         opts.rulesOnly = true;
         opts.template = "none";
         break;
+      case "--pm": {
+        const value = next();
+        if (!value || (value !== "auto" && !PACKAGE_MANAGERS.includes(value))) {
+          throw new Error(
+            `--pm invalid: "${value}". Use: ${[...PACKAGE_MANAGERS, "auto"].join(", ")}.`,
+          );
+        }
+        opts.pm = value;
+        break;
+      }
       case "--install":
         opts.install = true;
         break;

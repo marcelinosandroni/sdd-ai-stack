@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { CreateExampleForm } from "@/features/example/ui/create-example-form";
+import { Badge } from "@/shared/ui";
 import { ExampleBoard } from "./example-board";
 
 export default function AppPage() {
@@ -13,10 +14,10 @@ export default function AppPage() {
       </p>
 
       <div className="mt-8 flex flex-wrap gap-2">
-        <span className="chip chip-active">Next.js 16</span>
-        <span className="chip">React 19</span>
-        <span className="chip">TypeScript</span>
-        <span className="chip">Tailwind v4</span>
+        <Badge variant="accent">Next.js 16</Badge>
+        <Badge>React 19</Badge>
+        <Badge>TypeScript</Badge>
+        <Badge>Tailwind v4</Badge>
       </div>
 
       <div className="mt-10 grid gap-8 md:grid-cols-2">

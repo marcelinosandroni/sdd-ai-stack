@@ -9,6 +9,7 @@
  * genuinely need a human decision are `throw new NotImplementedError()` at
  * runtime, not a type error at build time.
  */
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -112,6 +113,118 @@ const AUTH_CATCH = IS_NEXT
       return { ok: false, error: "Access denied." };
     }
 `;
+/* ── derived forms Biome's formatter would produce ─────────────────────────
+ * Every generated file must pass "npm run lint" on the first run, so the
+ * emitter reproduces Biome's own output: import members sorted
+ * case-insensitively, imports grouped (external packages, then aliases, then
+ * relative), and any statement crossing 80 columns broken where Biome breaks
+ * it. Two slices proved the order is NAME-dependent (IDogfoodSliceRepository
+ * sorts before DogfoodSliceEntity, IIdempotentOrderRepository after
+ * IdempotentOrderEntity), which is why the order is computed here, not typed.
+ */
+/**
+ * The line width the project's own Biome formats to, read from its config.
+ *
+ * It is not a constant this skill owns: this repository's templates ship
+ * `lineWidth: 90`, and hand-measuring against a remembered 80 produced files
+ * the formatter then rewrote. Read the number from the file that decides it;
+ * fall back to Biome's own default when the app has not configured one.
+ */
+const biomeLineWidth = () => {
+  try {
+    const cfg = JSON.parse(fs.readFileSync(path.join(process.cwd(), "biome.json"), "utf8"));
+    return cfg.formatter?.lineWidth ?? 80;
+  } catch {
+    return 80;
+  }
+};
+
+const LINE_WIDTH = biomeLineWidth();
+
+const caseInsensitive = (a, b) => {
+  const x = a.toLowerCase();
+  const y = b.toLowerCase();
+  if (x < y) return -1;
+  if (x > y) return 1;
+  return 0;
+};
+
+/**
+ * One import statement, multi-line only when needed.
+ *
+ * Members sort by NAME, and the `type` prefix does not participate: Biome puts
+ * "type CreateXInput" before "CreateXSchema" because "input" < "schema", not
+ * because "t" < "c". Sorting the rendered text instead of the name is the
+ * difference between passing lint and a red gate over code the developer did
+ * not write.
+ */
+const importStatement = (members, specifier) => {
+  const sorted = [...members].sort((a, b) => caseInsensitive(a.replace(/^type /, ""), b.replace(/^type /, "")));
+  const oneLine = `import { ${sorted.join(", ")} } from "${specifier}";`;
+  if (oneLine.length <= LINE_WIDTH) return oneLine;
+  return `import {\n  ${sorted.join(",\n  ")},\n} from "${specifier}";`;
+};
+
+const typeImportStatement = (members, specifier) => {
+  const sorted = [...members].sort((a, b) => caseInsensitive(a.replace(/^type /, ""), b.replace(/^type /, "")));
+  const oneLine = `import type { ${sorted.join(", ")} } from "${specifier}";`;
+  if (oneLine.length <= LINE_WIDTH) return oneLine;
+  return `import type {\n  ${sorted.join(",\n  ")},\n} from "${specifier}";`;
+};
+
+/**
+ * Sort whole import STATEMENTS by their specifier, lowercased — Biome's
+ * organize-imports orders the statements too, and that order is also
+ * name-dependent: "../domain/dogfood-slice.schema" sorts before
+ * "../domain/IDogfoodSliceRepository", but "../domain/ILedgerMigrationRepository"
+ * sorts before "../domain/ledger-migration.schema". A fixed order is wrong for
+ * half the names a developer will type.
+ */
+const sortedImports = (statements) =>
+  statements
+    .map((statement) => ({ statement, specifier: statement.match(/from "([^"]+)"/)?.[1] ?? "" }))
+    .sort((a, b) => caseInsensitive(a.specifier, b.specifier))
+    .map((entry) => entry.statement);
+
+const useCaseImports = sortedImports([
+  importStatement(
+    [`Create${Pascal}Schema`, `type Create${Pascal}Input`],
+    `../domain/${name}.schema`,
+  ),
+  typeImportStatement(
+    [`Create${Pascal}Data`, `${Pascal}Entity`, `I${Pascal}Repository`],
+    `../domain/I${Pascal}Repository`,
+  ),
+]).join("\n");
+const useCaseExecute =
+  `async execute(input: Create${Pascal}Input & Create${Pascal}Data): Promise<${Pascal}Entity> {`.length <= LINE_WIDTH
+    ? `  async execute(input: Create${Pascal}Input & Create${Pascal}Data): Promise<${Pascal}Entity> {`
+    : `  async execute(\n    input: Create${Pascal}Input & Create${Pascal}Data,\n  ): Promise<${Pascal}Entity> {`;
+const portImport = typeImportStatement(
+  [`Create${Pascal}Data`, `${Pascal}Entity`, `I${Pascal}Repository`],
+  `../domain/I${Pascal}Repository`,
+);
+const containerUseCases =
+  `export function create${Pascal}UseCases(repo: I${Pascal}Repository): I${Pascal}UseCases {`.length <= LINE_WIDTH
+    ? `export function create${Pascal}UseCases(repo: I${Pascal}Repository): I${Pascal}UseCases {`
+    : `export function create${Pascal}UseCases(\n  repo: I${Pascal}Repository,\n): I${Pascal}UseCases {`;
+const containerInstance =
+  `export const ${Pascal}UseCases: I${Pascal}UseCases = create${Pascal}UseCases(repository);`.length <= LINE_WIDTH
+    ? `export const ${Pascal}UseCases: I${Pascal}UseCases = create${Pascal}UseCases(repository);`
+    : `export const ${Pascal}UseCases: I${Pascal}UseCases =\n  create${Pascal}UseCases(repository);`;
+const actionSignature =
+  `export async function create${Pascal}Action(_prev: ${Pascal}ActionState, formData: FormData): Promise<${Pascal}ActionState> {`.length <= LINE_WIDTH
+    ? `export async function create${Pascal}Action(_prev: ${Pascal}ActionState, formData: FormData): Promise<${Pascal}ActionState> {`
+    : `export async function create${Pascal}Action(\n  _prev: ${Pascal}ActionState,\n  formData: FormData,\n): Promise<${Pascal}ActionState> {`;
+// Biome measures the EXPRESSION, not the rendered line: the canonical
+// dogfood-slice form keeps a throw that renders at 86 columns, because
+// printWidth applies to the node and the leading indentation does not count
+// against it. Measure without the indent.
+const missingOwnerThrow =
+  `throw new ${Pascal}Error("Owner is required", "${Pascal.toUpperCase()}_MISSING_OWNER");`.length <= LINE_WIDTH
+    ? `      throw new ${Pascal}Error("Owner is required", "${Pascal.toUpperCase()}_MISSING_OWNER");`
+    : `      throw new ${Pascal}Error(\n        "Owner is required",\n        "${Pascal.toUpperCase()}_MISSING_OWNER",\n      );`;
+
 if (fs.existsSync(dir)) {
   console.error(`✖ Already exists: ${dir}`);
   process.exit(1);
@@ -184,8 +297,13 @@ export type Create${Pascal}Input = z.infer<typeof Create${Pascal}Schema>;
 
 write(
   `application/create-${name}.usecase.ts`,
-  `import type { ${Pascal}Entity, Create${Pascal}Data, I${Pascal}Repository } from "../domain/I${Pascal}Repository";
-import { Create${Pascal}Schema, type Create${Pascal}Input } from "../domain/${name}.schema";
+  // The emitted form is Biome's own: import order is by specifier (and the
+  // schema file sorts before the repository port for every name, because
+  // "d…" < "i…"), members inside a block are lowercased-sorted, and a block or
+  // signature that crosses 80 columns is broken the way Biome would break it.
+  // The dogfood lints the generated app, and a red gate over code the developer
+  // did not write is the worst first impression the skill can make.
+  `${useCaseImports}
 
 /** Thrown for expected business failures. The action maps it to a message. */
 export class ${Pascal}Error extends Error {
@@ -201,14 +319,14 @@ export class ${Pascal}Error extends Error {
 export class Create${Pascal}UseCase {
   constructor(private readonly repo: I${Pascal}Repository) {}
 
-  async execute(input: Create${Pascal}Input & Create${Pascal}Data): Promise<${Pascal}Entity> {
+${useCaseExecute}
     // The schema is the source of truth, so the use case validates again: a
     // Server Action is a public HTTP endpoint and the use case is reachable
     // from anywhere.
     const { title } = Create${Pascal}Schema.parse({ title: input.title });
 
     if (!input.ownerId) {
-      throw new ${Pascal}Error("Owner is required", "${Pascal.toUpperCase()}_MISSING_OWNER");
+${missingOwnerThrow}
     }
 
     return this.repo.create({ ownerId: input.ownerId, title });
@@ -222,11 +340,7 @@ export class Create${Pascal}UseCase {
 write(
   `infrastructure/${name}.repository.ts`,
   `${IS_NEXT ? 'import "server-only";\n' : ""}import { randomUUID } from "node:crypto";
-import type {
-  ${Pascal}Entity,
-  Create${Pascal}Data,
-  I${Pascal}Repository,
-} from "../domain/I${Pascal}Repository";
+${portImport}
 
 /**
  * REPLACE with Prisma. The domain interface does NOT change.
@@ -289,7 +403,7 @@ export interface I${Pascal}UseCases {
   create${Pascal}: Create${Pascal}UseCase;
 }
 
-export function create${Pascal}UseCases(repo: I${Pascal}Repository): I${Pascal}UseCases {
+${containerUseCases}
   return {
     create${Pascal}: new Create${Pascal}UseCase(repo),
   };
@@ -301,7 +415,7 @@ export function create${Pascal}UseCases(repo: I${Pascal}Repository): I${Pascal}U
  */
 const repository = new ${Pascal}Repository();
 
-export const ${Pascal}UseCases: I${Pascal}UseCases = create${Pascal}UseCases(repository);
+${containerInstance}
 export const ${Pascal}RepositoryInstance = repository;
 `,
 );
@@ -344,10 +458,10 @@ write(
   "actions.ts",
   `${SERVER_DIRECTIVE}${CACHE_IMPORTS}
 import { z } from "zod";
-import { ${Pascal}UseCases } from "./container";
-import { ${Pascal}Error } from "./application/create-${name}.usecase";
-import { Create${Pascal}Schema } from "./domain/${name}.schema";
 ${AUTH_IMPORT}
+import { ${Pascal}Error } from "./application/create-${name}.usecase";
+import { ${Pascal}UseCases } from "./container";
+import { Create${Pascal}Schema } from "./domain/${name}.schema";
 
 export type ${Pascal}ActionState = {
   ok: boolean;
@@ -368,12 +482,10 @@ export type ${Pascal}ActionState = {
  * Errors return state, they do not throw:${IS_NEXT ? " throwing sends the user to" : " a thrown error loses what the user was told and gives"}
  * error.tsx instead of showing them what went wrong.
  */
-export async function create${Pascal}Action(
-  _prev: ${Pascal}ActionState,
-  formData: FormData,
-): Promise<${Pascal}ActionState> {
+${actionSignature}
   try {
-${AUTH_STEPS}
+${AUTH_STEPS.trimEnd()}
+
     // 3. VALIDATION
     const parsed = Create${Pascal}Schema.safeParse({
       title: formData.get("title"),
@@ -391,7 +503,7 @@ ${AUTH_STEPS}
 ${CACHE_STEP}
     return { ok: true };
   } catch (cause) {
-${AUTH_CATCH}    ${AUTH_CATCH}    return { ok: false, error: "Could not complete the request. Try again." };
+${AUTH_CATCH}    return { ok: false, error: "Could not complete the request. Try again." };
   }
 }
 `,
@@ -406,20 +518,31 @@ ${AUTH_CATCH}    ${AUTH_CATCH}    return { ok: false, error: "Could not complete
 // all. The dogfood run found this: create-feature produced 7 files and zero
 // tests. Writing the failing-but-honest test here costs one template and makes
 // the first `npm run test` show the agent exactly what to fill in.
+// The generated test must pass "npm run lint" on the first run, so its imports
+// come from the same computed helpers the other files use: Biome's
+// organize-imports sorts members case-insensitively, and the correct order
+// depends on the slice name.
+const testValueImport = importStatement(
+  [`Create${Pascal}UseCase`, `${Pascal}Error`],
+  `@/features/${name}/application/create-${name}.usecase`,
+);
+const testTypeImport = typeImportStatement(
+  [`Create${Pascal}Data`, `${Pascal}Entity`, `I${Pascal}Repository`],
+  `@/features/${name}/domain/I${Pascal}Repository`,
+);
+const throwOneLine = `await expect(useCase.execute({ title: "A title" } as never)).rejects.toThrow(${Pascal}Error);`;
+const throwCall =
+  throwOneLine.length > LINE_WIDTH
+    ? `    await expect(useCase.execute({ title: "A title" } as never)).rejects.toThrow(\n      ${Pascal}Error,\n    );`
+    : `    ${throwOneLine}`;
+
 const testDirPath = testDir;
 fs.mkdirSync(testDirPath, { recursive: true });
 fs.writeFileSync(
   path.join(testDirPath, `${name}.test.ts`),
   `import { describe, expect, it } from "vitest";
-import {
-  Create${Pascal}UseCase,
-  ${Pascal}Error,
-} from "@/features/${name}/application/create-${name}.usecase";
-import type {
-  Create${Pascal}Data,
-  I${Pascal}Repository,
-  ${Pascal}Entity,
-} from "@/features/${name}/domain/I${Pascal}Repository";
+${testValueImport}
+${testTypeImport}
 
 /**
  * An in-memory repository. The generated infrastructure is a stand-in anyway —
@@ -457,7 +580,7 @@ describe("Create${Pascal}UseCase", () => {
     const { repo } = makeRepo();
     const useCase = new Create${Pascal}UseCase(repo);
 
-    await expect(useCase.execute({ title: "A title" } as never)).rejects.toThrow(${Pascal}Error);
+${throwCall}
   });
 
   it("rejects a title that violates the schema", async () => {
@@ -472,7 +595,55 @@ describe("Create${Pascal}UseCase", () => {
 `,
   "utf8",
 );
-console.log(`✓ Test created at tests/unit/${name}.test.ts`);
+/* ── normalization ──────────────────────────────────────────── */
+
+/**
+ * Let the project's own linter have the last word on the generated files.
+ *
+ * The emitters above reproduce Biome's output by hand: import members sorted
+ * by name, statements sorted by specifier, statements broken at 80 columns
+ * measured on the expression. That is exact for most names — but Biome's
+ * source ordering compares modules with a natural, case-sensitive-ish order
+ * whose exact behaviour is not something this skill can promise to replicate
+ * byte for byte for every name a developer will type ("IDogfoodSliceRepository"
+ * sorts AFTER "dogfood-slice.schema", but "IIdempotentOrderRepository" sorts
+ * BEFORE "idempotent-order.schema" — verified with Biome 2.5.14). Guessing
+ * wrong ships a red gate over code the developer did not write.
+ *
+ * So the hand-emitted form is the FALLBACK, and when the project has Biome
+ * installed — the normal case, since the kit's own install order is
+ * `npm install` before any agent touches the code — Biome rewrites whatever
+ * it disagrees with, silently, before the developer ever sees the files. A
+ * missing node_modules simply keeps the fallback, which is what the fast-path
+ * dogfood runs.
+ */
+const writtenFiles = [
+  path.join(dir, `domain/I${Pascal}Repository.ts`),
+  path.join(dir, `domain/${name}.schema.ts`),
+  path.join(dir, `application/create-${name}.usecase.ts`),
+  path.join(dir, `infrastructure/${name}.repository.ts`),
+  path.join(dir, "container.ts"),
+  path.join(dir, "queries.ts"),
+  path.join(dir, "actions.ts"),
+  path.join(testDirPath, `${name}.test.ts`),
+];
+const biome = path.join(process.cwd(), "node_modules", ".bin", "biome");
+if (fs.existsSync(biome)) {
+  try {
+    execFileSync(biome, ["check", "--write", ...writtenFiles], {
+      cwd: process.cwd(),
+      stdio: "ignore",
+      // Windows installs the bin as a .cmd shim, which needs a shell.
+      shell: process.platform === "win32",
+    });
+    console.log("✓ Formatted with the project's Biome (the generated code is lint-clean)");
+  } catch {
+    // Biome exits non-zero when it fixes files AND still finds something
+    // reportable elsewhere; the fix itself may already be on disk. A
+    // normalisation step must never be the reason a slice fails to generate.
+    console.log("  (Biome ran; check `npm run lint` before marking the task [x])");
+  }
+}
 
 /* ── guidance ─────────────────────────────────────────────── */
 

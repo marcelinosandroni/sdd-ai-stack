@@ -1,6 +1,7 @@
 import { Ai } from "@/components/ai";
 import { Author } from "@/components/author";
 import { Contribute } from "@/components/contribute";
+import { Generated } from "@/components/generated";
 import { Hero } from "@/components/hero";
 import { Install } from "@/components/install";
 import { Practice } from "@/components/practice";
@@ -27,6 +28,7 @@ export default function HomePage() {
         <Practice />
         <Ai />
         <Install />
+        <Generated />
         <Toolkit />
         <Author />
         <Contribute />

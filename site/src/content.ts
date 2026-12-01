@@ -11,7 +11,7 @@
  * verifies what it states". `npm run version:sync` rewrites it and the guard fails
  * the build if anyone forgets.
  */
-export const VERSION = "0.7.2";
+export const VERSION = "0.8.0";
 
 /**
  * The language and framework stacks, counted rather than typed.
@@ -33,7 +33,7 @@ export const STACK_COUNT = 12;
 /**
  * The Matrix palette, for the share card.
  *
- * It lives here and not as a read of `themes/matrix/tokens.css` for a reason that
+ * It lives here and not as a read of `themes/carbon/tokens.css` for a reason that
  * matters: Vercel builds this site with `site/` as its root, so that file is not in
  * the build context. Reading it would work locally and silently fall back in
  * production — the same design system rendered in different colours depending on where
@@ -77,6 +77,7 @@ export const NAV = [
   { href: "/#practice", label: "Practices" },
   { href: "/#ai", label: "AI" },
   { href: "/#install", label: "Install" },
+  { href: "/#generated", label: "What you get" },
   { href: "/#author", label: "Author" },
   { href: "/#contribute", label: "Contribute" },
 ] as const;

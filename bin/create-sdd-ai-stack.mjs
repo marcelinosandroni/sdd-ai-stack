@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseArgs, HELP } from "../src/cli.mjs";
-import { scaffold } from "../lib/scaffold.mjs";
+import { scaffold, resolvePackageManager } from "../lib/scaffold.mjs";
 
 const pkg = JSON.parse(
   fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"),
@@ -64,17 +64,23 @@ async function main() {
       template: opts.template,
       install: opts.install,
       git: opts.git,
+      pm: opts.pm,
       submodule: opts.submodule,
       shortcutMode: opts.shortcutMode,
     });
+
+    // The manager the install used (or would use, from detection) — named,
+    // because the next command a developer types depends on it and a summary
+    // that says "dependencies installed" makes that command a guess.
+    const pm = summary.pm ?? resolvePackageManager(opts.pm, summary.target).bin;
 
     console.log(`
 ✅ Project created at: ${summary.target}
 
 Next steps:
   cd ${name}
-${opts.install ? "" : "  npm install\n"}${opts.git ? "" : "  git init && git add -A && git commit -m \"chore: initial scaffold\"\n"}
-  npm run dev
+${opts.install ? "" : `  ${pm} install\n`}${opts.git ? "" : "  git init && git add -A && git commit -m \"chore: initial scaffold\"\n"}
+  ${pm} run dev
 
 ⚠️  READ BEFORE YOU CODE:
   cat SDD/AGENTS.md              # agent laws + delivery flow

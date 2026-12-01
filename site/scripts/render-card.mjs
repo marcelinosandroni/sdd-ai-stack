@@ -36,7 +36,7 @@ const PUBLIC = path.join(SITE_DIR, "public");
  * A Node script cannot import a `.ts` module, and restating the hexes here would make
  * this a seventh place to update the brand. Parsed instead — the same approach
  * `scripts/sync-version.mjs` uses, and `tests/site-seo.test.mjs` ties every value to
- * `themes/matrix/tokens.css`, so a colour change fails a test instead of drifting a
+ * `themes/carbon/tokens.css`, so a colour change fails a test instead of drifting a
  * card nobody can edit after it is posted.
  */
 async function readTokens() {

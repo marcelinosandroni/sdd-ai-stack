@@ -3,15 +3,28 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import {
   scaffold,
   installRules,
   installShortcuts,
   installTemplate,
+  installTheme,
+  installThemeAssets,
+  resolvePackageManager,
   restoreGitignore,
 } from "../lib/scaffold.mjs";
 import { parseArgs } from "../src/cli.mjs";
-import { DEFAULT_SUBMODULE_URL } from "../lib/constants.mjs";
+import {
+  DEFAULT_SUBMODULE_URL,
+  DEFAULT_THEME,
+  TEMPLATE_THEME_ASSET_DESTINATION,
+  TEMPLATE_THEME_DESTINATIONS,
+  THEME_ASSETS,
+  THEME_DIR,
+} from "../lib/constants.mjs";
+
+const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const silent = () => {};
 
@@ -315,6 +328,63 @@ test("installTemplate: a template without gitignore fails instead of shipping se
   assert.throws(() => restoreGitignore(target), /no gitignore/);
 });
 
+/*
+ * The template used to have NO public/ directory: `package.json` listed
+ * "template/next/public" in `files`, the path did not exist, and npm silently
+ * dropped it — so every generated app shipped with the browser's default globe
+ * as its icon and no manifest at all. The gap survived because a missing icon
+ * breaks no gate: it typechecks, lints, tests and builds fine.
+ */
+test("scaffold: the generated app arrives with its identity (icons, manifest)", () => {
+  const parent = tmp();
+
+  const next = path.join(parent, "app-next");
+  scaffold({ target: next, template: "next", log: silent, shortcutMode: "stub" });
+  for (const rel of [
+    "public/favicon-32.png",
+    "public/apple-touch-icon.png",
+    "public/icon-192.png",
+    "public/icon-512.png",
+    "src/app/icon.svg",
+    "src/app/manifest.ts",
+  ]) {
+    assert.ok(fs.existsSync(path.join(next, rel)), `the generated app is missing ${rel}`);
+  }
+  const layout = fs.readFileSync(path.join(next, "src/app/layout.tsx"), "utf8");
+  // Comments are stripped before the example.com assertion: the regression is
+  // documented IN a comment, so testing the raw text would fail on its own
+  // explanation — a checker that trips over its own warning is broken.
+  const layoutCode = layout
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("//"))
+    .join("\n");
+  assert.match(layoutCode, /apple-touch-icon\.png/, "the layout never links the apple-touch-icon");
+  assert.match(layoutCode, /manifest\.webmanifest/, "the layout never links the manifest");
+  // The regression itself: example.com as the canonical origin of every page.
+  assert.doesNotMatch(layoutCode, /example\.com/, "metadataBase still points at example.com");
+
+  const spa = path.join(parent, "app-spa");
+  scaffold({ target: spa, template: "spa", log: silent, shortcutMode: "stub" });
+  assert.ok(fs.existsSync(path.join(spa, "public/favicon.svg")), "the spa app has no favicon");
+  const html = fs.readFileSync(path.join(spa, "index.html"), "utf8");
+  assert.match(html, /rel="icon"[^>]*favicon\.svg/, "the spa index.html never links its favicon");
+
+  // The theme boot: one file, byte-identical in both templates. A theme picker
+  // that restores the choice differently per stack is two behaviours with one
+  // name — the arrangement this package exists to avoid.
+  for (const app of [next, spa]) {
+    assert.ok(
+      fs.existsSync(path.join(app, "public/theme-init.js")),
+      `the generated app has no theme boot script (${app === next ? "next" : "spa"})`,
+    );
+  }
+  assert.equal(
+    fs.readFileSync(path.join(next, "public/theme-init.js"), "utf8"),
+    fs.readFileSync(path.join(spa, "public/theme-init.js"), "utf8"),
+    "the theme boot script diverged between templates — one design system, two stacks",
+  );
+});
+
 test("scaffold --install: skips npm when the template has no package.json", () => {
   const parent = tmp();
   const target = path.join(parent, "so-regras");
@@ -340,4 +410,106 @@ test("scaffold: the summary reports what actually happened", () => {
   // into the summary, so assert the files themselves exist instead.
   assert.ok(fs.existsSync(path.join(target, "AGENTS.md")));
   assert.ok(fs.existsSync(path.join(target, "CLAUDE.md")));
+});
+
+/* ── the theme installers, which were dead code ─────────────── */
+
+/*
+ * Both installers read `themes/<something>/…` WITHOUT the theme name, a path
+ * that does not exist, so `existsSync` returned false and they quietly did
+ * nothing — twice. The byte-identical guards in `tests/theme.test.mjs` kept
+ * the copies honest, so every generated app still received the right file and
+ * nothing was red. The functions were a safety net that could not catch
+ * anything: the day a template copy drifted, the scaffold would have shipped
+ * the drift while claiming it "writes the canonical theme over the template's
+ * copy".
+ *
+ * These tests call the installers DIRECTLY against a deliberately drifted
+ * target. The whole suite could pass without them, which is exactly why they
+ * exist.
+ */
+
+const CANONICAL_TOKENS = path.join(REPO_ROOT, THEME_DIR, DEFAULT_THEME, "tokens.css");
+
+test("installTheme: overwrites a drifted copy with the canonical file (the dead-code regression)", () => {
+  const target = tmp();
+  const rel = TEMPLATE_THEME_DESTINATIONS[0];
+  const dest = path.join(target, rel);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  // A drifted copy: what a template that edited its own token file would ship.
+  fs.writeFileSync(dest, "--color-primary: #ff0000; /* drifted */", "utf8");
+
+  const written = installTheme(target);
+
+  assert.equal(written, rel, "installTheme must report the file it wrote");
+  assert.equal(
+    fs.readFileSync(dest, "utf8"),
+    fs.readFileSync(CANONICAL_TOKENS, "utf8"),
+    `installTheme wrote nothing — it is reading ${THEME_DIR}/tokens.css instead of ` +
+      `${THEME_DIR}/${DEFAULT_THEME}/tokens.css and returning null silently`,
+  );
+});
+
+test("installThemeAssets: overwrites drifted opener copies with the canonical files", () => {
+  const target = tmp();
+  const destinationDir = path.join(target, TEMPLATE_THEME_ASSET_DESTINATION);
+  fs.mkdirSync(destinationDir, { recursive: true });
+  for (const file of THEME_ASSETS) {
+    fs.writeFileSync(path.join(destinationDir, file), "// drifted", "utf8");
+  }
+
+  const written = installThemeAssets(target);
+
+  assert.equal(written.length, THEME_ASSETS.length, "installThemeAssets wrote nothing");
+  for (const file of THEME_ASSETS) {
+    const canonical = path.join(REPO_ROOT, THEME_DIR, DEFAULT_THEME, "terminal", file);
+    assert.equal(
+      fs.readFileSync(path.join(destinationDir, file), "utf8"),
+      fs.readFileSync(canonical, "utf8"),
+      `${file} in the generated app is not the canonical opener`,
+    );
+  }
+});
+
+/* ── the package manager ──────────────────────────────────────────────── */
+
+test("resolvePackageManager: an explicit manager wins, no questions asked", () => {
+  for (const bin of ["npm", "pnpm", "yarn", "bun"]) {
+    assert.deepEqual(resolvePackageManager(bin, tmp()), { bin, installArgs: ["install"] });
+  }
+});
+
+test("resolvePackageManager: the lockfile already in the project decides", () => {
+  // A lockfile is a decision the developer made. Installing with a different
+  // manager writes a SECOND lockfile beside it — two sources of truth for one
+  // dependency tree, which is the arrangement the whole package fights.
+  const cases = [
+    ["pnpm-lock.yaml", "pnpm"],
+    ["yarn.lock", "yarn"],
+    ["bun.lockb", "bun"],
+    ["bun.lock", "bun"],
+    ["package-lock.json", "npm"],
+  ];
+
+  for (const [lock, expected] of cases) {
+    const dir = tmp();
+    fs.writeFileSync(path.join(dir, lock), "", "utf8");
+    assert.equal(resolvePackageManager("auto", dir).bin, expected, `${lock} must select ${expected}`);
+  }
+});
+
+test("resolvePackageManager: no lockfile falls back to an available manager", () => {
+  const chosen = resolvePackageManager("auto", tmp());
+  assert.ok(
+    ["npm", "pnpm", "yarn", "bun"].includes(chosen.bin),
+    `detected an unknown manager: ${chosen.bin}`,
+  );
+  assert.deepEqual(chosen.installArgs, ["install"]);
+});
+
+test("parseArgs: --pm accepts the known managers and auto", () => {
+  assert.equal(parseArgs(["app", "--pm", "bun"]).pm, "bun");
+  assert.equal(parseArgs(["app", "--pm", "pnpm"]).pm, "pnpm");
+  assert.equal(parseArgs(["app"]).pm, "auto");
+  assert.throws(() => parseArgs(["app", "--pm", "cargo"]), /--pm invalid/);
 });

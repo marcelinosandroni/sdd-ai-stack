@@ -29,6 +29,7 @@
 | [11](./history/phases/phase-11-the-audit.md) | The audit | Four defects that were green on `main`, and one rule that structurally could not fail |
 | [12](./history/phases/phase-12-more-than-one-template.md) | More than one template | A `--template` with one option, and three Next-only assumptions the second template exposed |
 | [13](./history/phases/phase-13-a-theme-that-is-an-asset.md) | A theme that is an asset | The design system extracted out of one template into a portable artifact |
+| [14](./history/phases/phase-14-a-kit-that-ships-itself.md) | A kit that ships itself | Two palettes, the identity, a responsive law with teeth, the signature opt-in, and an install that speaks your package manager |
 
 ---
 
@@ -46,7 +47,7 @@ sounded useful. The problem is named, not the solution.
 The design system was therefore inseparable from one framework, and "the design is
 mine" was a property of the Next template rather than of this package.
 
-**Delivered.** `themes/matrix/tokens.css` is the canonical source, shipped in the
+**Delivered.** `themes/carbon/tokens.css` is the canonical source, shipped in the
 package and exported at `./themes/*`. Each template keeps a byte-identical copy at
 `src/app/theme.css` and imports it — because Turbopack refuses an `@import` that leaves
 the project root, which is a bundler constraint and not a design decision. The copies
@@ -225,7 +226,7 @@ rule sets ship with no `npx` path at all: a Go or Python user gets rules and no
 project.
 
 **Delivered.** `template/spa` — Vite 7 + React 19, no App Router, no server
-components, no `proxy.ts`, no `shadcn` — carrying the same `themes/matrix/tokens.css`
+components, no `proxy.ts`, no `shadcn` — carrying the same `themes/carbon/tokens.css`
 byte for byte. `SKILLS/dogfood` walks *N* templates, the CI template job is a matrix
 over `TEMPLATES`, and the release guard loops. All of them read the same constant, and
 the hardcoded `next` in `dogfood` is now asserted **absent**.

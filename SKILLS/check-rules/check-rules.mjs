@@ -161,10 +161,42 @@ const CODE_EXTENSIONS = [".ts", ".tsx", ".mjs", ".js", ".css"];
  * fails that parse. The guard caught that the moment it was written, which is the
  * argument for having it.
  */
+/*
+ * Three different reasons live in this list, which is why they are spelled out here rather
+ * than inside the brackets. The contract test in tests/rules-contract.test.mjs parses the
+ * literal array bare of comment — a comment inside the brackets fails that parse. The guard
+ * caught that the moment it was written, which is the argument for having it.
+ *
+ *  1. A design system ships pt-BR on purpose. The repository's visual identity is Matrix
+ *     (matrix-terminal.strings.ts, the terminal teaser and the SPA landing sample copy) —
+ *     the marketing artefacts are FOR a Brazilian audience, and translating them would
+ *     desync the artefact from its reader.
+ *  2. The COUNTER-EXAMPLES their own rule forbids: stacks/git.md and stacks/language.md
+ *     show a Portuguese commit as the thing the rule forbids; translating the example
+ *     would delete the lesson, because an English "wrong commit" teaches nothing to the
+ *     Brazilian developer who will actually make it.
+ *  3. The RECEIPTS: documents that quote the original Portuguese as evidence of the
+ *     defect being described — the skill that learned to catch Portuguese commit messages
+ *     remembers the sentence it first missed, and the history files record the Portuguese
+ *     document the language law failed to see. Removing the quote would remove the proof.
+ *
+ * The two test files plant the very words the pattern list forbids, to prove the checker
+ * catches them — a checker quoting what it forbids fails on itself. Listed, never assumed.
+ */
 const DELIBERATELY_NOT_ENGLISH = [
   "src/app/(marketing)/page.tsx",
-  "src/shared/ui/terminal/matrix-terminal.strings.ts",
-  "tests/e2e/matrix-terminal.spec.ts",
+  "src/App.tsx",
+  "matrix-terminal.strings.ts",
+  "matrix-terminal.spec.ts",
+  "stacks/git.md",
+  "site/scripts/render-carousel.mjs",
+  "stacks/language.md",
+  "SKILLS/check-rules/SKILL.md",
+  "docs/CHANGELOG.md",
+  "specs/history/phases/phase-11-the-audit.md",
+  "tests/rules-contract.test.mjs",
+  "tests/scaffold.test.mjs",
+  "tests/docs.test.mjs",
 ];
 
 /**
@@ -394,7 +426,7 @@ const HEX = /#[0-9a-fA-F]{6}/g;
  * RULE 7 — DESIGN.md and the tokens must agree.
  *
  * The token file moved out of `template/next/src/app/globals.css` and into
- * `themes/matrix/tokens.css`, so every template imports one design instead of
+ * `themes/carbon/tokens.css`, so every template imports one design instead of
  * each carrying its own copy.
  *
  * That move nearly made this rule vacuous, and that is the part worth recording:
@@ -428,10 +460,19 @@ function checkTokensAgree(repoRoot) {
   }
 
   const css = fs.readFileSync(cssPath, "utf8");
-  const fromCss = new Map();
-  for (const match of css.matchAll(/--color-([a-z-]+):\s*(#[0-9a-f]{6})/g)) {
-    fromCss.set(match[1], match[2].toLowerCase());
-  }
+
+    // The @theme block ONLY. The token file also carries [data-theme="…"]
+    // blocks that restate every colour in another palette, and matching the
+    // whole file would compare DESIGN.md against whichever theme happens to
+    // be last in the file — a red run that says nothing true. DESIGN.md §2
+    // documents the default tokens; those live in @theme.
+    const themeMatch = /@theme\s*\{([\s\S]*?)\n\}/.exec(css);
+    const cssTokensSource = themeMatch ? themeMatch[1] : css;
+
+    const fromCss = new Map();
+    for (const match of cssTokensSource.matchAll(/--color-([a-z-]+):\s*(#[0-9a-f]{6})/g)) {
+      fromCss.set(match[1], match[2].toLowerCase());
+    }
 
   // The degenerate state, refused: no tokens read means nothing was compared.
   if (fromCss.size === 0) {
@@ -485,9 +526,24 @@ const isGeneratedApp = fs.existsSync(path.join(target, "SDD", "AGENTS.md"));
 // skipped it was the branch that always ran.
 checkEnglish(path.join(PKG_ROOT, "lib"));
 checkEnglish(path.join(PKG_ROOT, "bin"));
-checkEnglish(path.join(PKG_ROOT, "SKILLS"), { includeMarkdown: false });
+checkEnglish(path.join(PKG_ROOT, "SKILLS"));
 checkEnglish(path.join(PKG_ROOT, "template", "next", "src"));
 checkEnglish(path.join(PKG_ROOT, "template", "next", "tests"), { includeMarkdown: false });
+
+// The repository's own DOCUMENTS, markdown included.
+//
+// RULE 1 used to stop one directory layer above where the drift actually
+// lived: `.md` was never scanned in repository mode, so `docs/CHANGELOG.md`
+// was written entirely in Portuguese for months while every gate was green —
+// and CI cited the language check as proof the repository obeyed its own law.
+// A guard that only catches what it was written against is worse than no
+// guard, because it gets quoted as evidence.
+//
+// The generated apps are NOT scanned for this: their copy is asserted in
+// the `isGeneratedApp` branch below, against the same rules the template
+// source already passed. Scanning both here and there is the duplication
+// this file exists to remove.
+checkEnglish(PKG_ROOT, { includeMarkdown: true });
 checkIdentity(PKG_ROOT);
 checkTokensAgree(PKG_ROOT);
 

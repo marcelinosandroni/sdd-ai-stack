@@ -21,6 +21,8 @@
 | **Shipping anything UI**    | **§4b Responsive — required, and it has a test** |
 | Button, card, badge, input  | §5 Components |
 | Thinking about feedback/UX  | §6 UX        |
+| Offering a second palette   | §7 Themes    |
+| Reaching for the rain       | §8 Signature |
 
 ---
 
@@ -55,13 +57,13 @@ decision; do not imitate the surface.
 
 ## 🎨 2. TOKENS (SOURCE OF TRUTH)
 
-> Tokens live in **`themes/matrix/tokens.css`** in the `@theme` block (Tailwind v4).
+> Tokens live in **`themes/carbon/tokens.css`** in the `@theme` block (Tailwind v4).
 > In your app, that file is `src/app/theme.css`, which `src/app/globals.css`
 > imports. Edit the tokens in **that** file and nowhere else.
 > **Never** write a hex literal in a component.
 
 The copy in your app is not the master: it is a verbatim copy of this package's
-`themes/matrix/tokens.css`, written at scaffold time. The copy has to live inside
+`themes/carbon/tokens.css`, written at scaffold time. The copy has to live inside
 the app because Turbopack refuses an `@import` that leaves the project root — which is
 a bundler constraint, not a design decision, and it is why a second stack imports this
 design instead of reinventing it. `check-rules` RULE 7 compares this section against
@@ -446,6 +448,61 @@ defect a user feels and cannot name.
 
 ---
 
+## 🎨 7. THEMES (two palettes, one file)
+
+`themes/carbon/tokens.css` carries TWO themes in `[data-theme]` blocks, and the
+mechanism is one file on purpose: Tailwind v4 compiles every utility to
+`var(--color-*)`, so overriding the variable under a selector restyles the whole app
+without touching a component.
+
+| Theme | Ground | Accent | The register |
+| --- | --- | --- | --- |
+| **carbon** (default) | obsidian slate `#0A0D12` | neon lime `#BAF336` | §1's discipline, daily wear |
+| **phosphor** | black `#000000` | phosphor green `#39FF7A` | the film itself, for an entrance |
+
+**Rules, and why they exist:**
+
+- **A theme that omits a token does NOT fail to load.** It inherits the previous
+  theme's value and the page renders ~95% correct — far harder to notice than an
+  obviously broken page. So `tests/theme.test.mjs` asserts every block restates every
+  colour token, and that no block *resolves* a token it should define (`var()` inside
+  a theme is a no-op that looks like it worked).
+- **The default is restated as a block too**, so a reviewer compares themes against
+  themes in one place instead of a block against `@theme`.
+- **Switching is one attribute.** `src/shared/lib/theme.ts` owns the typed contract
+  (fail-safe resolver, storage key), the header carries the cycle button, and
+  `public/theme-init.js` restores the stored choice BEFORE the first paint — a theme
+  picker whose preference flashes the wrong palette on every load is worse than none.
+- **A third theme is a decision, not a copy.** It needs the completeness test to pass
+  and a reason the other two cannot serve.
+
+---
+
+## 🌧 8. SIGNATURE (the rain is opt-in)
+
+The boot rain (`themes/carbon/signature/`, copied into
+`src/shared/ui/signature/`) is the ONE place the reference is allowed to show its
+surface. §1 is explicit that the rain is not daily wear; this section is where that
+becomes concrete.
+
+- **What it is:** columns of glyphs with a bright head and a dim tail, each falling at
+  its own rate. What makes it read as the film is the structure — the head is written,
+  the tail dissolves — not the colour.
+- **When:** an entrance, a boot sequence, a splash. Not on a dashboard, not on a form,
+  not "because the page is loading" — the terminal teaser already covers that.
+- **How:** `<MatrixRain />` plus the css import, mounted deliberately. **No template
+  mounts it** — `tests/theme.test.mjs` fails if any template file references
+  `matrix-rain`, because a design system that turns its own special effects on by
+  default is a costume, not a system.
+- **Reduced motion parks it, it does not remove it:** no animation, dimmed, stable —
+  a frozen wall of characters over the reader's content is exactly what the preference
+  asks us not to do.
+- **Performance:** `will-change: transform` per column and a mask per column. Mount it
+  for an event, unmount it after. A permanently mounted rain is a battery tax wearing
+  a film reference.
+
+---
+
 ## 🚫 FORBIDDEN (one line each)
 
 - ❌ Literal colour/rgba in a component (use tokens).
@@ -475,6 +532,6 @@ This section is the reason the rest of the document is worded the way it is.
 - ❌ **Editing this document to describe a project.** If a change is only true of your
   app, it does not belong here. `APP.md` is where that goes.
 - ❌ **A second source of truth for a token.** If a value is not in
-  `themes/matrix/tokens.css` and documented in §2, it does not exist.
+  `themes/carbon/tokens.css` and documented in §2, it does not exist.
 - ❌ **Treating §1's references as a surface to copy.** Borrow the discipline. The
   Matrix is about a number that matters on an obsidian ground, not about glowing green.

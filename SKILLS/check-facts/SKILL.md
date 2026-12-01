@@ -33,7 +33,7 @@ node SDD/SKILLS/check-facts/check-facts.mjs
 
 ## 🚨 The zero-claim failure mode
 
-`⚠ check-facts: nenhuma afirmação verificável encontrada para conferir.`
+`⚠ check-facts: no verifiable claim found to check.`
 
 **This is not a pass. Treat it as a failure to fix.**
 

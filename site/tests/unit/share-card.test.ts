@@ -80,7 +80,7 @@ describe("the share card", () => {
   it("is drawn in the theme's colours", () => {
     const renderer = readFileSync(RENDER, "utf8");
 
-    // The card cannot read `themes/matrix/tokens.css` — Vercel builds this site with
+    // The card cannot read `themes/carbon/tokens.css` — Vercel builds this site with
     // `site/` as its root, so that file is not in the build context. So the palette is
     // read out of `content.ts` here, and `tests/site-seo.test.mjs` in the root suite
     // ties every one of those values to the theme. This test proves the renderer

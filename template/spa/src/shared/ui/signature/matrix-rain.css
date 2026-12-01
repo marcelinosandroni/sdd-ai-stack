@@ -1,0 +1,125 @@
+/* ==========================================================================
+   THE DIGITAL RAIN — the design system's signature effect, opt-in.
+
+   Not the colour — the structure. Three things carry it:
+
+     1. Columns of glyphs, not bars. A bar says "progress". A wall of falling
+        characters says "a machine is thinking".
+     2. A bright near-white head with a dim tail behind it. The head is what
+        makes a column look *written* rather than scrolled.
+     3. Uneven speed. Every column has its own duration and a negative delay,
+        so the wall never pulses in unison and never reads as a marquee.
+
+   ## Why the glyphs are sized in `ch`
+
+   The column width is one character wide, measured in the `ch` unit, so the
+   columns stay one glyph wide whatever the font size or the font. A fixed
+   pixel width drifts out of alignment the moment the font loads and the
+   columns become a ragged edge instead of a lattice.
+
+   ## Why `text-shadow` and not a gradient
+
+   The glow is what sells it. A gradient can fade a column's colour but cannot
+   make its leading edge look like it is emitting light, and an emitting edge
+   is the entire difference between "green text on black" and a screen you can
+   recognise. The tail is dimmed with a mask instead, because a tail that
+   glows just as brightly is no tail.
+
+   ## Reduced motion: parked, not removed
+
+   A wall of characters frozen mid-fall is not a calmer version of the effect;
+   it is a wall of text sitting over the reader's content, which is exactly
+   what the preference asks us not to do. So the columns park at the top, the
+   layer dims, and nothing moves — the texture is still there if it is wanted
+   as a static backdrop, and no animation runs.
+   ========================================================================== */
+
+.matrix-rain {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--color-surface-base);
+  font-family: var(--font-mono);
+  /*
+     0.8rem rather than 0.9: the column pitch is the character width, so a
+     smaller glyph at a higher column count is what fills the frame. Density in
+     this effect is bought with columns, not with bigger characters — big glyphs
+     read as a marquee, small ones read as a screen.
+  */
+  font-size: 0.8rem;
+  line-height: 1.02;
+  letter-spacing: 0;
+  color: var(--color-primary);
+  /* A faint bloom over the whole layer: phosphor without an image filter,
+     which would cost a compositing layer per mount. */
+  text-shadow: 0 0 6px color-mix(in oklab, var(--color-primary) 45%, transparent);
+}
+
+.matrix-rain__column {
+  position: absolute;
+  top: 0;
+  width: 1ch;
+  /* `pre` is what turns the newlines between glyphs into line breaks. Without
+     it the characters lay out sideways and the effect stops being rain. */
+  white-space: pre;
+  will-change: transform;
+  animation-name: matrix-rain-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  /* The trail fading out rather than stopping. A column without this is a
+     uniformly dim run of glyphs with a hard bottom edge, which reads as
+     printed text hanging in the air. */
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    #000 0%,
+    #000 18%,
+    rgba(0, 0, 0, 0.55) 55%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    #000 0%,
+    #000 18%,
+    rgba(0, 0, 0, 0.55) 55%,
+    transparent 100%
+  );
+}
+
+/* The head is near-white and the brightest thing on the screen; the tail steps
+   down from the same hue so the column reads as one continuous stroke of light
+   rather than as two different pieces of text stacked. */
+.matrix-rain__head {
+  display: block;
+  color: color-mix(in oklab, var(--color-primary) 30%, #ffffff);
+  text-shadow: 0 0 8px var(--color-primary);
+}
+
+.matrix-rain__tail {
+  display: block;
+  color: var(--color-text-muted);
+  opacity: 0.6;
+}
+
+@keyframes matrix-rain-fall {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(100vh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .matrix-rain {
+    animation: none;
+    opacity: 0.7;
+  }
+
+  .matrix-rain__column {
+    animation: none;
+    /* Parked at the top rather than mid-fall: a quiet, stable texture instead
+       of a snapshot of motion. */
+    transform: none;
+  }
+}
