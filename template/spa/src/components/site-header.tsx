@@ -24,7 +24,10 @@ export function SiteHeader() {
         <nav aria-label="Main" className="flex items-center gap-1">
           <a
             href="#examples"
-            className="label-mono px-3 py-2 text-text-secondary hover:text-primary"
+            // tap-target: the label is 11px chrome, but the TARGET is 44px
+            // — the floor is the box a thumb hits, not the glyph on it
+            // (DESIGN.md §4b rule 2).
+            className="label-mono tap-target inline-flex items-center px-3 text-text-secondary hover:text-primary"
           >
             Examples
           </a>

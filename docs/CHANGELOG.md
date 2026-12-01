@@ -6,6 +6,51 @@ All relevant changes to this template. Format based on
 
 ---
 
+## [0.9.0] — 2026-12-01
+
+> **A law asserted in one template is decoration.** The design contract that
+> shipped in 0.8.0 had a spec in `next` and prose in `spa` — and the first
+> thing the port did was catch the design system breaking its own 44px law.
+> This release also makes every release write its own notes, and shows the
+> README what the kit actually produces.
+
+### ✨ Added
+
+- **The design contract in the SPA** — `template/spa/tests/e2e/design.spec.ts`
+  runs the four hard rules (no horizontal scroll, 44px targets, 13px text
+  floor, nothing desktop-only) at 390/768/1440, with the same chrome
+  exemption DESIGN.md §4b.2 rule 3 documents. The SPA e2e grew from 20
+  checks to 26, and the dogfood now walks 30 checks across both templates.
+- **Every release writes its own notes** — the release workflow gains a
+  `release-notes` job that extracts this version's section from
+  `docs/CHANGELOG.md` (heading dropped, trailing separator trimmed) and
+  creates the GitHub Release, skipping when one already exists. No section
+  means the release fails: the release exists, its notes do not.
+- **The README shows the product** — four screenshots (both templates,
+  desktop + phone) captured from apps the dogfood walked from this exact
+  version, plus live badges for version, downloads, license and CI.
+
+### 🐛 Fixed
+
+- **`Button size.md` measured 40px and the law says 44.** `h-10` → `min-h-11`
+  in both templates — the floor is the box a thumb hits, not the glyph on
+  it. The Next spec could not see it because it only drives the landing and
+  the form lives at `/app`; the SPA, one page, named the submit button on
+  its first run. The SPA nav link (`label-mono` + `py-2` ≈ 36px) grows a
+  44px target with `tap-target inline-flex items-center` and keeps its
+  11px label.
+- **Releases had no notes by construction.** 0.7.2 was published to both
+  registries and never got a GitHub Release; the pipeline never touched
+  notes, so nothing could have complained.
+
+### Evidence
+
+- `npm test` **201/201**; `dogfood --full` **30/30** across next + spa
+  (chromium + firefox); `check:rules` / `check:docs` / `check:context` /
+  `check:facts` / `check:pack` green; `release verify 0.9.0` holds.
+
+---
+
 ## [0.8.0] — 2026-11-30
 
 > **A kit that ships software, not only rules.** The package had published its

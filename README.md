@@ -4,6 +4,13 @@
 > Default stack: **Next.js 16**. One `npx` and you have a project with rules,
 > architecture, design system and SDD already in place.
 
+<p>
+  <a href="https://www.npmjs.com/package/create-sdd-ai-stack"><img src="https://img.shields.io/npm/v/create-sdd-ai-stack.svg" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/create-sdd-ai-stack"><img src="https://img.shields.io/npm/dm/create-sdd-ai-stack.svg" alt="npm downloads per month" /></a>
+  <a href="https://github.com/marcelinosandroni/sdd-ai-stack/blob/main/LICENSE"><img src="https://img.shields.io/npm/l/create-sdd-ai-stack.svg" alt="MIT license" /></a>
+  <a href="https://github.com/marcelinosandroni/sdd-ai-stack/actions/workflows/ci.yml"><img src="https://github.com/marcelinosandroni/sdd-ai-stack/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+</p>
+
 ```bash
 npx create-sdd-ai-stack my-dashboard
 ```
@@ -27,6 +34,22 @@ build now, how to structure it, how to write code, how to commit, and when to st
 
 **Everything is in English by default** — commits, docs, code, identifiers — unless you
 explicitly ask for another language. See [`SDD/stacks/language.md`](./stacks/language.md).
+
+### What a generated project looks like
+
+Not a mock-up: both screenshots come from apps the kit's own dogfood walked
+from this exact version, with no edits after. The same command CI runs —
+`node SKILLS/dogfood/dogfood.mjs --full` — regenerated, gated and released
+them to the lens.
+
+<p>
+  <img src="docs/assets/app-next-desktop.png" alt="Generated Next.js app — landing at 1440px, carbon theme" width="48%" />
+  <img src="docs/assets/app-next-phone.png" alt="The same app at 390px — the responsive law holds" width="16%" />
+</p>
+<p>
+  <img src="docs/assets/app-spa-desktop.png" alt="Generated Vite SPA — landing at 1440px" width="48%" />
+  <img src="docs/assets/app-spa-phone.png" alt="The SPA at 390px" width="16%" />
+</p>
 
 ---
 

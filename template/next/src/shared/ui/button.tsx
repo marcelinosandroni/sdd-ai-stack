@@ -20,7 +20,11 @@ const buttonVariants = cva(
       },
       size: {
         sm: "h-8 px-3 text-body-sm",
-        md: "h-10 px-4 text-body-md",
+        // 44px is the design law's floor for a target a thumb hits
+        // (DESIGN.md §4b rule 2). h-10 measured 40px; the Next design spec
+        // could not see it because it only drives the landing and the form
+        // lives at /app — the SPA, one page, caught it on the first run.
+        md: "min-h-11 px-4 text-body-md",
         lg: "h-12 px-6 text-body-lg",
       },
     },

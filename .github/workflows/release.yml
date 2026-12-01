@@ -425,3 +425,69 @@ jobs:
         run: npm publish --dry-run --provenance=false --ignore-scripts --registry=https://npm.pkg.github.com
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Every release ships with its notes, or the workflow fails.
+  #
+  # 0.7.2 was published to both registries and never got a GitHub Release
+  # note — the notes are the README of the release, and the version that
+  # skipped them is the version nobody can read about now. The failure mode
+  # is silent because nothing in the pipeline touches notes.
+  #
+  # The body is the CHANGELOG section for this exact version, minus its own
+  # heading (the release title already says the version). ONE source of
+  # truth: a note retyped here is a note that drifts.
+  release-notes:
+    name: Release notes
+    needs: [publish, publish-github]
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract this version's section from the changelog
+        id: notes
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          # Section body = from the version heading to the next version
+          # heading (or EOF). The heading itself is dropped: the release
+          # title is the version, and the notes should start at the prose.
+          awk -v ver="$VERSION" '
+            $0 ~ "^## \\[" ver "\\]" { found = 1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' docs/CHANGELOG.md > notes.raw
+          if [ ! -s notes.raw ]; then
+            echo "::error::no section for $VERSION in docs/CHANGELOG.md — the release exists, its notes do not"
+            exit 1
+          fi
+          # The changelog separates versions with a '---' line; the trailing one
+          # closes a section that has no successor here and would render as a
+          # stray rule at the bottom of the release. Trim separators and blanks
+          # from the tail — a separator INSIDE the body is content and stays.
+          awk 'NF' notes.raw | awk '
+            { lines[NR] = $0 }
+            END {
+              last = NR
+              while (last > 0 && (lines[last] ~ /^[[:space:]]*$/ || lines[last] ~ /^---[[:space:]]*$/)) last--
+              for (i = 1; i <= last; i++) print lines[i]
+            }
+          ' > notes.md
+          echo "body=notes.md" >> "$GITHUB_OUTPUT"
+
+      - name: Create the release (skip when one already exists)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "::notice::release v$VERSION already exists; not overwriting"
+            exit 0
+          fi
+          gh release create "v$VERSION" \
+            --title "$VERSION — $(head -n 1 notes.md | sed 's/^> \*\*//; s/\*\*.*$//')" \
+            --notes-file notes.md
