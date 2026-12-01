@@ -438,7 +438,12 @@ jobs:
   # truth: a note retyped here is a note that drifts.
   release-notes:
     name: Release notes
-    needs: [publish, publish-github]
+    # verify is a direct dependency because this job reads its `version`
+    # output — an output is only visible from the jobs in `needs`. Listing
+    # the two publish jobs without verify compiled fine and produced a
+    # release note whose version was the empty string, which is how 0.9.0's
+    # first run learned the difference.
+    needs: [publish, publish-github, verify]
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     permissions:
