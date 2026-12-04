@@ -488,8 +488,9 @@ keeps that command runnable.
 | `dogfood` | Generates an app and walks the cycle the rules describe | ❌ |
 | `develop-flow` | Orchestrate work trees in `develop`, PRs, CI, user validation, and release to `main` after the first version | ❌ |
 | `mcp-stitch-design` | Design prototype via MCP: defaults to Google Stitch, links model/project ID into the repo, offers alternatives and lets the user choose | ❌ |
+|| `state-machine-orchestration` | Six-stage state machine (ideas → prototype → refinement → implementation → test → validation → main); detects environment and adapts; nothing hardcoded | ❌ |
 
-The seven marked ❌ verify **this repository** — its own tokens, its own coverage
+The eight marked ❌ verify **this repository** — its own tokens, its own coverage
 floor, its own documented numbers, its own context budget, its own tarball — and
 they crash with `ENOENT` in a project that
 has none of those. They run in CI, against the thing they were written for, and
