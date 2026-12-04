@@ -63,6 +63,7 @@ The agent only advances to `main`/release if you confirm explicitly. Without con
 - Changing the design system or templates through this flow (already defined in phase 15).
 - Creating backend templates (Go, Python, Java) — on the ROADMAP as unscheduled.
 - Choosing where the preview is hosted: that's your infrastructure decision. The contract says the preview exists; where it lives, you decide.
+- Design prototyping through an MCP provider — governed by the `mcp-stitch-design` skill: default to Google Stitch via MCP, link the model/project ID into `docs/design/stitch.md`, and let the user choose the provider. Record the choice in `docs/design/provider.md`.
 
 ## Changing this document
 
