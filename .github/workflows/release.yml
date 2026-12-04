@@ -17,6 +17,11 @@ on:
         required: false
         default: false
         type: boolean
+      confirm:
+        description: "User explicit confirmation to release to main (yes/no)"
+        required: true
+        default: "no"
+        type: string
 
 # Two publishes never run at once (npm rejects a duplicate version).
 concurrency:
@@ -41,6 +46,16 @@ jobs:
     # The release does not wait on main; it re-runs the gates itself below.
     # Here we only require that CI has already succeeded on this commit.
     steps:
+      - name: Require explicit user confirmation for manual release
+        if: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          if [ "${{ inputs.confirm }}" != "yes" ]; then
+            echo "::error::confirm must be 'yes' to release to main. Current value: '${{ inputs.confirm }}'"
+            echo "::notice::Re-run the workflow with confirm=yes, or push a v* tag after merging to main."
+            exit 1
+          fi
+          echo "::notice::User confirmed release to main (confirm=yes)"
+
       - name: Require a successful CI run on this commit
         env:
           GH_TOKEN: ${{ github.token }}

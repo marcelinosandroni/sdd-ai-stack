@@ -6,6 +6,47 @@ All relevant changes to this template. Format based on
 
 ---
 
+## [1.0.0] — 2026-12-04
+
+> **Develop-first, release-only-with-permission.** The kit had no operating
+> model for agêntic development after the first version. Everything could go
+> straight to `main` with no preview, no user validation, and no gate for
+> "did a human actually look at this?". This release closes that gap.
+
+### ✨ Added
+
+- **`docs/DEVELOPMENT-FLOW.md`** — the contract: first version may go straight
+  to `main`; everything after goes through `develop` first (work tree → PR →
+  CI green → merge → auto-deploy to develop preview → user validates →
+  explicit authorization → release to `main`).
+- **`.github/workflows/develop.yml`** — CI + automatic deploy of the `develop`
+  environment. Guard → CI → Template → Site → Deploy develop. Placeholder for
+  the real preview destination (your hosting decision).
+- **Release requires explicit confirmation** — `release.yml` `workflow_dispatch`
+  now needs `confirm=yes` before publishing to `main`. Also fixed `verify` to
+  actually emit its `version` output to `$GITHUB_OUTPUT` (it never did, which
+  made the release-notes job fail with an empty version).
+- **`SKILLS/develop-flow/`** — the agent's step-by-step: create work tree in
+  `develop`, work isolated, open PR, wait for green CI, merge, user validates,
+  release with `confirm=true`.
+- **README SKILLS table** — `develop-flow` added (ships to you: no — internal
+  orchestration skill).
+
+### 🐛 Fixed
+
+- **`verify` never wrote `version=$VERSION` to `$GITHUB_OUTPUT`** — the
+  release-notes job read an empty version and failed with `no section for
+  in docs/CHANGELOG.md`. The verify step now appends its version output
+  before any downstream job can consume it.
+
+### Evidence
+
+- `npm test` **201/201**; `dogfood --full` **29/29** across next + spa
+  (chromium + firefox); `check:rules` / `check:docs` (72 docs) /
+  `check:context` / `check:facts` (201 tests, 72 docs) / `check:pack` green.
+
+---
+
 ## [0.9.0] — 2026-12-01
 
 > **A law asserted in one template is decoration.** The design contract that

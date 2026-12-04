@@ -486,8 +486,9 @@ keeps that command runnable.
 | `check-context` | Holds the token budget `AGENTS.md` publishes, so it cannot drift from the files | ❌ |
 | `release` | The release chain — bump, sync, changelog, commit, tag. Stops before the tag push | ❌ |
 | `dogfood` | Generates an app and walks the cycle the rules describe | ❌ |
+| `develop-flow` | Orchestrates work trees in `develop`, PRs, CI, user validation, and release to `main` after the first version | ❌ |
 
-The five marked ❌ verify **this repository** — its own tokens, its own coverage
+The six marked ❌ verify **this repository** — its own tokens, its own coverage
 floor, its own documented numbers, its own context budget, its own tarball — and
 they crash with `ENOENT` in a project that
 has none of those. They run in CI, against the thing they were written for, and

@@ -1,0 +1,69 @@
+# Development Flow — the contract for agêntic development
+
+This document defines how code enters this repository and when it reaches
+production. Trust in code comes from where it passed, not from who wrote it.
+
+## The golden rule
+
+**After the first version, nothing goes straight to `main`.** `main` is
+sacred: only what was already proven in `develop` and explicitly approved by
+you gets there.
+
+## The two worlds
+
+| Moment | Where it goes | How it ships | Who decides |
+|--------|--------------|--------------|-------------|
+| First version of the project (from scratch, initial test) | `main` can receive it directly | No `develop` needed — it's just for testing | You, on the first run |
+| Any version after the first | Always `develop` first | Never straight to `main` without passing through `develop` | The agent, in isolated work trees |
+| After you validate in `develop` | `main` + release tag | Only with your explicit confirmation (`confirm=true`) | You, at release time |
+
+## The environments (defined once)
+
+```
+develop  →  development environment (automatic deploy on every merge to develop)
+preview  →  preview of every PR opened against develop
+main     →  production environment (release only after your explicit authorization)
+```
+
+If you change your mind about an environment, change it here — it doesn't live in anyone's head.
+
+## The complete agêntic flow
+
+```
+1. Agent opens a work tree in develop  (one work tree per feature)
+2. Each agent works isolated, with code factor (lint, typecheck, tests)
+3. PR against develop → CI green → merge into develop
+4. Automatic deploy to the develop environment (live preview)
+5. You access the develop preview and validate everything
+6. You give explicit authorization ("go to main")
+7. Agent does the release: merge develop → main + tag + npm publish
+```
+
+The agent only advances to `main`/release if you confirm explicitly. Without confirmation, it stays in `develop` forever.
+
+### When to use each path
+
+- **First version:** can go straight to `main` without passing through `develop`. This is the only moment `main` receives without prior validation in `develop`.
+- **Second version and on:** everything goes through `develop`. PRs are reviewed, CI runs on each one, `develop` deploy is automatic, and the release to `main` only happens with your explicit `confirm=true`.
+
+### What the agent does alone (orchestrated)
+
+- Create work trees in `develop` (one per feature, never sharing state)
+- Run each feature with its own test suite
+- Open PRs against `develop`, one per work tree
+- Run CI on each PR before merge
+- Integrate everything into `develop` with green CI
+- Run the full CI when `develop` is complete
+- Auto-deploy to the `develop` environment
+- Ask you to validate everything that went up to `develop` (with all deploys done)
+- Wait for your explicit authorization before any `main`/release
+
+## What is NOT in this contract
+
+- Changing the design system or templates through this flow (already defined in phase 15).
+- Creating backend templates (Go, Python, Java) — on the ROADMAP as unscheduled.
+- Choosing where the preview is hosted: that's your infrastructure decision. The contract says the preview exists; where it lives, you decide.
+
+## Changing this document
+
+Any change to this flow requires editing this file and updating the corresponding workflows. There is no "informal agreement" about how code enters this repository.
