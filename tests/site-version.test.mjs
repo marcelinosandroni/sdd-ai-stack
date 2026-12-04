@@ -58,7 +58,7 @@ test("the sync script reports the tree as clean", () => {
     { encoding: "utf8" },
   );
 
-  assert.match(output, /VERSION\s+0\./, output);
+  assert.match(output, /VERSION\s+\d+\.\d+\.\d+/, output);
 });
 
 test("the sync script is the one package.json advertises", () => {

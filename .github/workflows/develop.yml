@@ -1,0 +1,207 @@
+name: Develop
+
+# CI e deploy automático do ambiente de develop.
+#
+# O contrato do desenvolvimento agêntico (docs/DEVELOPMENT-FLOW.md) diz:
+#   - depois da primeira versao, nada sobe direto para main
+#   - tudo entra por develop, em PRs com CI verde
+#   - deploy automatico no ambiente de develop a cada merge
+#   - release para main so com confirm=true do usuario
+#
+# Este workflow cobre: PRs contra develop, push em develop, e o deploy
+# automatico do ambiente de develop/preview.
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: develop-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: Guard
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Require a successful CI run on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&per_page=100" \
+            --jq '[.workflow_runs[] | select(.name == "CI" and .event == "push")] | sort_by(.created_at) | last | "\\(.id) \\(.conclusion)"')
+          if [ -z "$RUN" ] || [ "$RUN" = "null" ]; then
+            echo "::error::no CI push run found for $SHA. Wait for CI to finish."
+            exit 1
+          fi
+          RUN_ID="${RUN%% *}"
+          CONCLUSION="${RUN##* }"
+          echo "::notice::CI run $RUN_ID conclusion: $CONCLUSION"
+          if [ "$CONCLUSION" != "success" ]; then
+            echo "::error::CI for $SHA concluded '$CONCLUSION'. Refusing to deploy develop."
+            exit 1
+          fi
+          echo "CI is green for $SHA"
+
+  ci:
+    name: CI
+    needs: guard
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: CLI and scaffold tests
+        run: npm test
+
+      - name: Coverage floor (line 95 / branch 85 / func 90)
+        run: npm run check:coverage
+
+      - name: Rules are executable
+        run: npm run check:rules
+
+      - name: Documentation links
+        run: node SKILLS/check-docs/check-docs.mjs
+
+      - name: The published context budget is true
+        run: npm run check:context
+
+      - name: The documented numbers are true
+        run: npm run check:facts
+
+      - name: Check the package contents
+        run: npm pack --dry-run
+
+  template:
+    name: Template
+    needs: ci
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox
+
+      - name: Generate, gate, and build every template
+        run: |
+          set -euo pipefail
+          list=$(node -e '
+            const src = require("fs").readFileSync("lib/constants.mjs", "utf8");
+            const m = src.match(/export const TEMPLATES = \[([^\]]*)\}/);
+            if (!m) { console.error("TEMPLATES is no longer a literal array; update every reader"); process.exit(1); }
+            process.stdout.write(m[1].split(",").map(s => s.trim().replace(/^["'"'"']|["'"'"']$/g, "")).filter(Boolean).join(" "));
+          ')
+          echo "TEMPLATES=$list"
+          case "$list" in
+            *[![:space:]]*) ;;
+            *) echo "::error::TEMPLATES parsed as empty — the job would gate nothing"; exit 1 ;;
+          esac
+
+          for t in $list; do
+            echo "::group::template $t"
+            app=".sandbox-$t"
+            rm -rf "$app"
+
+            node bin/create-sdd-ai-stack.mjs "$app" --template "$t" --no-install --shortcuts stub --yes
+
+            cd "$app"
+            npm install --no-audit --no-fund
+            npm run typecheck
+            npm run lint
+            npm run test
+            npm run build
+            npm run test:e2e
+            cd - >/dev/null
+
+            rm -rf "$app"
+            echo "::endgroup::"
+          done
+
+  site:
+    name: Site
+    needs: ci
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        working-directory: site
+        run: npm install --no-audit --no-fund
+
+      - name: Typecheck
+        working-directory: site
+        run: npm run typecheck
+
+      - name: Lint
+        working-directory: site
+        run: npm run lint
+
+      - name: Unit tests
+        working-directory: site
+        run: npm run test
+
+      - name: E2E against production build
+        working-directory: site
+        run: npx playwright test
+
+  deploy-develop:
+    name: Deploy develop
+    needs: [ci, template, site]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-24.04
+    environment:
+      name: develop
+      url: https://develop.sdd.marcelinosandroni.com
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Announce develop deploy target
+        run: |
+          echo "::notice::Deploy de develop está configurado como contrato."
+          echo "::notice::Preencha o destino real (Vercel/Cloudflare/Pages) aqui."
+          echo "::notice::URL do ambiente: https://develop.sdd.marcelinosandroni.com"
+
+  preview-comment:
+    name: Preview comment
+    needs: ci
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: write
+      contents: read
+    steps:
+      - name: Placeholder preview comment
+        run: |
+          echo "::notice::Preview comment para PR ${{ github.event.pull_request.number }} será preenchido quando o destino do preview (Vercel/Cloudflare/Pages) for definido."
+          echo "Contrato: PR contra develop → deploy automático no preview → validação do usuário → release com confirm=true."

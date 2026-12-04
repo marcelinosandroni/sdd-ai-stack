@@ -31,6 +31,7 @@
 | [13](./history/phases/phase-13-a-theme-that-is-an-asset.md) | A theme that is an asset | The design system extracted out of one template into a portable artifact |
 | [14](./history/phases/phase-14-a-kit-that-ships-itself.md) | A kit that ships itself | Two palettes, the identity, a responsive law with teeth, the signature opt-in, and an install that speaks your package manager |
 | [15](./history/phases/phase-15-the-law-holds-everywhere.md) | The law holds everywhere | The design contract ports to the SPA and immediately catches the kit's own 44px defect; every release ships with its notes; the README shows what the kit produces |
+| [16](./history/phases/phase-16-develop-first-release-contract.md) | Develop-first release contract | develop-first flow, confirm=true release gate, develop.yml CI+deploy, develop-flow skill, README SKILLS table |
 
 ---
 
