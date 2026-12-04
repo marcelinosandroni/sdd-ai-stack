@@ -131,6 +131,7 @@ jobs:
             exit 1
           fi
           echo "publicando $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
           # No essential file may be missing from the tarball.
           #
