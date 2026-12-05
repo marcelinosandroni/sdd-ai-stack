@@ -28,10 +28,10 @@
 
 ## 📚 1. CONTEXT MAP (read in this order)
 
-> **Read the minimum necessary.** The full set below costs ~13.8k tokens before
+> **Read the minimum necessary.** The full set below costs ~15.1k tokens before
 > the first line of code. You do not need all of it for most tasks.
 >
-> **Tier 1 — every task (≈4.4k tokens):** you cannot skip these.
+> **Tier 1 — every task (≈5.1k tokens):** you cannot skip these.
 > 1. **`SDD/AGENTS.md`** (this file) — laws and flow.
 > 2. **`SDD/specs/PLAN.md`** — the **single** task in flight right now.
 > 3. **`SDD/PREFLIGHT.md`** — the five commands, and what each one proves.
@@ -40,7 +40,7 @@
 > 4. **`SDD/APP.md`** + **`SDD/APP-STACK.md`** — what this app is, and which
 >    stack it uses. Read once; the answer does not change between tasks.
 >
-> **Tier 3 — on demand (≈8.6k tokens, read only the file you touch):**
+> **Tier 3 — on demand (≈9.2k tokens, read only the file you touch):**
 > 5. `SDD/ARCHITECTURE.md` — global architecture, vertical slices.
 > 6. `SDD/stacks/README.md` — the index. Then open the **one** doc you need,
 >    usually [`stacks/next.md`](./stacks/next.md).
@@ -212,6 +212,17 @@ When you find your task in `specs/PLAN.md`:
 > A rule nobody finishes reading is a rule nobody follows. Docs are compressed so they
 > can be reloaded cheaply on every task. **When compression creates ambiguity, clarity
 > wins** — restore the words.
+
+### Branches — after the first version, everything enters by PR
+> The FIRST version may go straight to `main`. After that, nothing does.
+> **Never `git push origin develop` or `main`** — the ruleset rejects it. Before any
+> push to a protected branch: `gh ruleset check <branch>`. The path is always
+> feature branch → PR → checks green → merge, and on `develop` the merge is
+> **automatic** (checks green = merge, no review). `main` is the only branch that
+> waits for a human: the release needs your explicit `confirm=yes`. Never `--admin`
+> to force a merge the policy blocked — fix the ruleset. Library: `develop`
+> publishes npm tag `next`; `main` publishes `latest`. Full contract:
+> `docs/DEVELOPMENT-FLOW.md`.
 
 ---
 
