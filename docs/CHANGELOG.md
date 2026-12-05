@@ -6,41 +6,72 @@ All relevant changes to this template. Format based on
 
 ---
 
-## [1.1.0] — 2026-12-04
+## [1.0.0] — 2026-12-04
 
-> **Quality over cost, and the delivery is SEEN.** The state machine gained
-> quality layers that prove a delivery instead of assuming it: deterministic
-> commands, E2E per acceptance criterion, and a visual QA pass that boots the
-> real production build and screenshots every screen. A "passed" without
-> evidence is now a failure by definition.
+> **The kit stops being a rule file and becomes an agêntic development
+> machine.** Two gaps closed at once. First, the kit had no operating model for
+> agêntic development after the first version: everything could go straight to
+> `main` with no preview, no user validation, and no gate for "did a human
+> actually look at this?". Second, the flow it now enforces had no proof — a
+> green build is not a delivery, and "it should work" is not evidence. This is
+> the first release of the 1.x line: develop-first, release only with your
+> explicit permission, and a delivery that is **seen** before it is confirmed.
+> Quality over cost — sub-agents, parallel frontiers and extra reviewers are
+> used whenever they improve the validation.
 
-### ✨ Added
+### ✨ Added — the agêntic flow
 
-- **Four quality layers** (`docs/orchestration/quality-layers.md`) — the TEST
-  node of the state machine now proves the delivery at four layers: 5a
-  deterministic commands (`typecheck`/`lint`/`test`/`build` run for real),
-  5b E2E per acceptance criterion, 5c visual QA, 5d an arbiter that fails on
+- **`docs/DEVELOPMENT-FLOW.md`** — the contract: first version may go straight
+  to `main`; everything after goes through `develop` first (work tree → PR →
+  CI green → merge → auto-deploy to develop preview → user validates →
+  explicit authorization → release to `main`).
+- **`.github/workflows/develop.yml`** — CI + automatic deploy of the `develop`
+  environment: Guard → CI → Template → Site → **Visual QA** → Deploy develop.
+  The deploy target is your choice (see below), recorded in
+  `docs/deploy-target.md`; the job deploys to no host nobody picked.
+- **Release requires explicit confirmation** — `release.yml` `workflow_dispatch`
+  now needs `confirm=yes` before publishing to `main`. The Guard step checks it
+  and exits 1 otherwise. Without your explicit permission, no release.
+- **`SKILLS/develop-flow/`** — the agent's step-by-step: create work tree in
+  `develop`, work isolated, open PR, wait for green CI, merge, user validates,
+  release with `confirm=true`.
+
+### ✨ Added — quality layers: the delivery is SEEN
+
+- **`docs/orchestration/quality-layers.md`** — the TEST node of the state
+  machine proves the delivery at four layers: **5a** deterministic commands
+  (`typecheck`/`lint`/`test`/`build` run for real, output pasted), **5b** E2E
+  per acceptance criterion, **5c** visual QA, **5d** an arbiter that fails on
   any red layer. Each layer keeps its evidence — a command output, a trace, a
-  screenshot.
+  screenshot. **A "passed" without evidence is a failure by definition.**
 - **`SKILLS/visual-qa/`** — boots the production build (never the dev server),
   walks every flow, screenshots each screen at 1440px and 390px, and analyzes
   the images against the visual criteria (renders, no-overflow, no-clipping,
   targets ≥ 44px, tokens-applied, content-present, density-ok). Ships with the
   rules to a generated app.
 - **`SKILLS/acceptance-criteria/`** — every task is born with testable criteria
-  and verified with evidence attached. A criterion with no evidence is a
+  and verified with evidence attached; a criterion with no evidence is a
   failure, not a pass. Ships with the rules.
 - **Ensemble refinement** — three reviewers (architecture / security / UX) plus
   an arbiter, instead of a single reviewer. Sub-agents are used whenever they
   improve the validation: quality is the priority, not the bill.
+- **Visual QA job in `develop.yml`** — builds a real app from the template,
+  boots the production server, screenshots every screen, and uploads them as
+  an artifact. The deploy-develop job needs it: **no evidence, no deploy.**
+
+### ✨ Added — deploy targets are the user's choice
+
 - **`docs/deploy-targets.md`** — the recommended free deploy target per stack:
   **Vercel Hobby** for Next.js, **Cloudflare Pages** for the Vite SPA, **Render**
   for backend rules — each with free alternatives and paid options, all as
-  RECOMMENDATIONS the user chooses. The deploy-develop job reads the recorded
-  choice from `docs/deploy-target.md` and never deploys to a host nobody picked.
-- **Visual QA job in `develop.yml`** — builds a real app from the template,
-  boots the production server, screenshots every screen, and uploads them as an
-  artifact. The deploy-develop job now needs it: no evidence, no deploy.
+  RECOMMENDATIONS the user chooses and records in `docs/deploy-target.md`.
+
+### 🐛 Fixed
+
+- **`verify` never wrote `version=$VERSION` to `$GITHUB_OUTPUT`** — the
+  release-notes job read an empty version and failed with `no section for
+  in docs/CHANGELOG.md`. The verify step now appends its version output
+  before any downstream job can consume it.
 
 ### 🔧 Changed
 
@@ -57,51 +88,10 @@ All relevant changes to this template. Format based on
 
 ### Evidence
 
-- `npm test` **201/201**; `dogfood --full` **30/30** across next + spa
+- `npm test` **201/201**; `dogfood --full` **29/29** across next + spa
   (chromium + firefox); `check:rules` / `check:docs` (83 docs) /
   `check:context` / `check:facts` (201 tests, 83 docs) / `check:pack` green.
 - Site: 8 unit / 78 e2e green.
-
----
-
-## [1.0.0] — 2026-12-04
-
-> **Develop-first, release-only-with-permission.** The kit had no operating
-> model for agêntic development after the first version. Everything could go
-> straight to `main` with no preview, no user validation, and no gate for
-> "did a human actually look at this?". This release closes that gap.
-
-### ✨ Added
-
-- **`docs/DEVELOPMENT-FLOW.md`** — the contract: first version may go straight
-  to `main`; everything after goes through `develop` first (work tree → PR →
-  CI green → merge → auto-deploy to develop preview → user validates →
-  explicit authorization → release to `main`).
-- **`.github/workflows/develop.yml`** — CI + automatic deploy of the `develop`
-  environment. Guard → CI → Template → Site → Deploy develop. Placeholder for
-  the real preview destination (your hosting decision).
-- **Release requires explicit confirmation** — `release.yml` `workflow_dispatch`
-  now needs `confirm=yes` before publishing to `main`. Also fixed `verify` to
-  actually emit its `version` output to `$GITHUB_OUTPUT` (it never did, which
-  made the release-notes job fail with an empty version).
-- **`SKILLS/develop-flow/`** — the agent's step-by-step: create work tree in
-  `develop`, work isolated, open PR, wait for green CI, merge, user validates,
-  release with `confirm=true`.
-- **README SKILLS table** — `develop-flow` added (ships to you: no — internal
-  orchestration skill).
-
-### 🐛 Fixed
-
-- **`verify` never wrote `version=$VERSION` to `$GITHUB_OUTPUT`** — the
-  release-notes job read an empty version and failed with `no section for
-  in docs/CHANGELOG.md`. The verify step now appends its version output
-  before any downstream job can consume it.
-
-### Evidence
-
-- `npm test` **201/201**; `dogfood --full` **29/29** across next + spa
-  (chromium + firefox); `check:rules` / `check:docs` (72 docs) /
-  `check:context` / `check:facts` (201 tests, 72 docs) / `check:pack` green.
 
 ---
 
