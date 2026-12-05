@@ -15,7 +15,7 @@ export default function AppLayout({ children }: Readonly<{ children: React.React
         <div className="container-grid flex h-14 items-center justify-between">
           <span className="text-headline-sm font-semibold">[APP]</span>
           <nav className="flex items-center gap-1">
-            <a href="/app" className="btn-ghost">
+            <a href="/app" className="btn-ghost tap-target">
               App
             </a>
             <ThemeSwitcher />

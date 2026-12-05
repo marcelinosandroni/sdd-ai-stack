@@ -11,7 +11,7 @@
  * verifies what it states". `npm run version:sync` rewrites it and the guard fails
  * the build if anyone forgets.
  */
-export const VERSION = "0.10.0";
+export const VERSION = "0.11.0-next.0";
 
 /**
  * The language and framework stacks, counted rather than typed.
@@ -47,7 +47,7 @@ export const OG_TOKENS = {
   surfaceBase: "#0A0D12",
   textPrimary: "#F4F1EA",
   textSecondary: "#94A3B8",
-  textTertiary: "#56657A",
+  textTertiary: "#7D8BA0",
   borderSubtle: "#1E2633",
   primary: "#BAF336",
 } as const;

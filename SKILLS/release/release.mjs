@@ -130,7 +130,11 @@ function currentVersion() {
 
 /** Semver's own rules, small enough to state and strict enough to be worth stating. */
 function nextVersion(version, kind) {
-  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  // The full grammar, prerelease included: a version carrying `-next.0` is
+  // valid semver — it is what `develop` carries (docs/DEVELOPMENT-FLOW.md),
+  // and the dry run runs there every day. The bump starts from the X.Y.Z
+  // core, so 0.11.0-next.0 bumps from 0.11.0.
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/.exec(version);
   if (!match) abort("version", `\`${version}\` is not semver`, "fix package.json and retry");
 
   const [major, minor, patch] = match.slice(1).map(Number);
@@ -199,6 +203,19 @@ if (extra.length > 0) {
 
 const from = currentVersion();
 const to = nextVersion(from, bump);
+
+// A prerelease in `from` is the develop channel's daily state
+// (docs/DEVELOPMENT-FLOW.md): `develop` publishes it under the npm `next` tag,
+// `latest` is main's. A real release that starts from a prerelease would tag
+// it and publish `latest` from a version nobody signed off on. The dry run
+// still works — reading the plan is how the develop state is inspected.
+if (!dryRun && from.includes("-")) {
+  abort(
+    "version",
+    `\`${from}\` is a prerelease — the \`next\` channel consumes it; \`latest\` is main's`,
+    `on main, set the final version first: \`npm version ${from.replace(/-.*(?:\+.*)?$/, "")}\``,
+  );
+}
 
 if (dryRun) {
   console.log(`release ${from} → ${to} (${bump})  [dry run — nothing written]`);

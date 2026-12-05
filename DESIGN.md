@@ -100,7 +100,7 @@ decoration, which is what §1's reference matrix means by "signal".
 | --- | --- | --- |
 | `text-primary` | `#F4F1EA` | primary text (warm editorial off-white) |
 | `text-secondary` | `#94A3B8` | secondary text |
-| `text-muted` | `#56657A` | tertiary / decorative text |
+| `text-muted` | `#7D8BA0` | tertiary text — the dimmest token that still clears WCAG AA (5.5:1 on every dark surface; the old `#56657A` measured 3.2:1) |
 
 #### Signals — meaning, and only meaning
 

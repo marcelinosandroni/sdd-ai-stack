@@ -12,7 +12,7 @@ export function CreateExampleForm() {
   return (
     <form action={formAction} className="card flex flex-col gap-4">
       <div>
-        <label htmlFor="title" className="field-label">
+        <label htmlFor="title" className="label-mono block mb-1.5">
           Title
         </label>
         <input
@@ -31,7 +31,7 @@ export function CreateExampleForm() {
       </div>
 
       <div>
-        <label htmlFor="body" className="field-label">
+        <label htmlFor="body" className="label-mono block mb-1.5">
           Content
         </label>
         <textarea

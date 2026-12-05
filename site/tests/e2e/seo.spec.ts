@@ -173,10 +173,16 @@ test("the hero states the version that is actually published", async ({ page }) 
   // `innerText` returns what is rendered, not what is in the DOM — so this reads
   // `V0.6.0`, not `v0.6.0`. A case-sensitive regex fails on a page that is correct,
   // which is the worse of the two ways to be wrong.
-  const shown = /v(\d+\.\d+\.\d+)/i.exec(hero)?.[1];
+  //
+  // The prerelease rides along: a version on `develop` is `0.11.0-next.0`
+  // (docs/DEVELOPMENT-FLOW.md), the hero states it honestly, and the regex must
+  // capture the whole string or a correct page fails against a truncated one.
+  const shown = /v(\d+\.\d+\.\d+(?:-[\w.-]+)?)/i.exec(hero)?.[1];
 
   expect(shown, `no version in the hero: "${hero}"`).toBeTruthy();
-  expect(shown).toBe(PUBLISHED_VERSION);
+  expect(shown?.toLowerCase(), `hero states ${shown}, package.json states ${PUBLISHED_VERSION}`).toBe(
+    PUBLISHED_VERSION.toLowerCase(),
+  );
 });
 
 test("the hero states the stack count that is actually maintained", async ({ page }) => {
