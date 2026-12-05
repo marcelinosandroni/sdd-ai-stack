@@ -58,6 +58,32 @@ The agent only advances to `main`/release if you confirm explicitly. Without con
 - Ask you to validate everything that went up to `develop` (with all deploys done)
 - Wait for your explicit authorization before any `main`/release
 
+## When the deliverable is a library (this repository)
+
+For a package that publishes to npm, "the develop environment" is not a hosted
+preview — it is the npm **`next` dist-tag**. The channels:
+
+```
+develop  ->  npm publish --tag next     (prerelease versions: 0.11.0-next.0)
+main     ->  npm publish --tag latest   (via a v* tag, with confirm=yes)
+```
+
+Consumers try the channel with `npm i <pkg>@next` and run it — the prerelease
+IS the preview. A version on `develop` is a prerelease (contains a hyphen); the
+workflow refuses to publish anything else from `develop`.
+
+**How `next` becomes `latest`.** On `main`, `npm version 0.11.0` strips the
+prerelease (semver says `0.11.0-next.0` < `0.11.0`), then the `v*` tag and the
+release workflow ship `latest` — with `confirm=yes`. The release skill refuses
+to start a real run from a prerelease precisely so nobody tags `next` as
+`latest`. The app model above — preview deploy, user validates, confirm — is
+unchanged for projects that are apps. Deploy targets for apps:
+`docs/deploy-targets.md`.
+
+**The kit eats its own dog food.** Work on this repository enters through
+`develop` (PR with green CI), publishes `next`, and reaches `main` + `latest`
+only when the user says so.
+
 ## What is NOT in this contract
 
 - Changing the design system or templates through this flow (already defined in phase 15).

@@ -415,6 +415,17 @@ lists them; `npm run check:facts` recomputes that number from that list.
 
 A tag is a release, not an annotation: `git push --tags` ships the package.
 
+### The two channels (a library has environments too)
+
+After the first version, this repository does not publish from `main` directly.
+The `develop` branch publishes the npm **`next`** dist-tag (prereleases only):
+`npm i create-sdd-ai-stack@next` is the develop environment — the prerelease is
+the preview, no host to run. `main` publishes `latest` through a `v*` tag, and
+only with your explicit `confirm=yes`. The full contract, and the deploy-target
+recommendations for generated *apps*, live in
+[`docs/DEVELOPMENT-FLOW.md`](./docs/DEVELOPMENT-FLOW.md) and
+[`docs/deploy-targets.md`](./docs/deploy-targets.md).
+
 📖 Full walkthrough, the three npm auth paths, the two-name design, and troubleshooting
 in [`docs/RELEASE.md`](./docs/RELEASE.md). What each command actually proves is
 listed in [`docs/EVIDENCE.md`](./docs/EVIDENCE.md).

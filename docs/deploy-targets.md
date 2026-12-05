@@ -4,6 +4,18 @@ The user always chooses where to deploy. This document gives the **most popular
 free option** per stack (and paid alternatives), so the choice is informed, not
 guesswork. The agent presents these options and the user picks.
 
+## Libraries first (this repository)
+
+The kit publishes to npm, so its channels are dist-tags, not hosts:
+
+| Channel | Target | Who decides |
+|---------|--------|-------------|
+| `develop` (push) | npm dist-tag **`next`** (prerelease) | automatic, after green CI + visual QA |
+| `main` (release tag) | npm dist-tag **`latest`** + GitHub Packages | the user, with `confirm=yes` |
+
+No hosted preview to run: `next` IS the preview — `npm i <pkg>@next` and run
+it. The workflow refuses a non-prerelease from `develop`.
+
 ## Next.js 16 App Router (`--template next`)
 
 | Tier | Recommended | Why |

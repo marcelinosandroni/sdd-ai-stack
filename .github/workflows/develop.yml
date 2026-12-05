@@ -1,15 +1,13 @@
 name: Develop
 
-# CI and automatic deploy of the develop environment.
+# The develop channel: CI gate, visual QA, and the npm `next` dist-tag.
 #
 # The agêntic development contract (docs/DEVELOPMENT-FLOW.md) says:
 #   - after the first version, nothing goes straight to main
 #   - everything enters through develop, in PRs with green CI
-#   - automatic deploy to the develop environment on every merge
-#   - release to main only with the user's confirm=true
-#
-# This workflow covers: PRs against develop, push to develop, and the
-# automatic deploy of the develop/preview environment.
+#   - for a library that publishes to npm, the "develop environment" is the
+#     npm `next` dist-tag — not a hosted preview
+#   - release to main (latest) only with the user's confirm=true
 on:
   push:
     branches: [develop]
@@ -25,9 +23,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Guard: exige que CI tenha passado neste commit antes de publicar o `next`.
+  # Roda só em push — em PR, a CI roda como check do próprio PR.
   guard:
     name: Guard
     runs-on: ubuntu-24.04
+    if: github.event_name == 'push'
     permissions:
       actions: read
       contents: read
@@ -48,138 +49,18 @@ jobs:
           CONCLUSION="${RUN##* }"
           echo "::notice::CI run $RUN_ID conclusion: $CONCLUSION"
           if [ "$CONCLUSION" != "success" ]; then
-            echo "::error::CI for $SHA concluded '$CONCLUSION'. Refusing to deploy develop."
+            echo "::error::CI for $SHA concluded '$CONCLUSION'. Refusing to publish next."
             exit 1
           fi
           echo "CI is green for $SHA"
 
-  ci:
-    name: CI
-    needs: guard
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          registry-url: https://registry.npmjs.org
-
-      - name: CLI and scaffold tests
-        run: npm test
-
-      - name: Coverage floor (line 95 / branch 85 / func 90)
-        run: npm run check:coverage
-
-      - name: Rules are executable
-        run: npm run check:rules
-
-      - name: Documentation links
-        run: node SKILLS/check-docs/check-docs.mjs
-
-      - name: The published context budget is true
-        run: npm run check:context
-
-      - name: The documented numbers are true
-        run: npm run check:facts
-
-      - name: Check the package contents
-        run: npm pack --dry-run
-
-  template:
-    name: Template
-    needs: ci
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium firefox
-
-      - name: Generate, gate, and build every template
-        run: |
-          set -euo pipefail
-          list=$(node -e '
-            const src = require("fs").readFileSync("lib/constants.mjs", "utf8");
-            const m = src.match(/export const TEMPLATES = \[([^\]]*)\}/);
-            if (!m) { console.error("TEMPLATES is no longer a literal array; update every reader"); process.exit(1); }
-            process.stdout.write(m[1].split(",").map(s => s.trim().replace(/^["'"'"']|["'"'"']$/g, "")).filter(Boolean).join(" "));
-          ')
-          echo "TEMPLATES=$list"
-          case "$list" in
-            *[![:space:]]*) ;;
-            *) echo "::error::TEMPLATES parsed as empty — the job would gate nothing"; exit 1 ;;
-          esac
-
-          for t in $list; do
-            echo "::group::template $t"
-            app=".sandbox-$t"
-            rm -rf "$app"
-
-            node bin/create-sdd-ai-stack.mjs "$app" --template "$t" --no-install --shortcuts stub --yes
-
-            cd "$app"
-            npm install --no-audit --no-fund
-            npm run typecheck
-            npm run lint
-            npm run test
-            npm run build
-            npm run test:e2e
-            cd - >/dev/null
-
-            rm -rf "$app"
-            echo "::endgroup::"
-          done
-
-  site:
-    name: Site
-    needs: ci
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Install dependencies
-        working-directory: site
-        run: npm install --no-audit --no-fund
-
-      - name: Typecheck
-        working-directory: site
-        run: npm run typecheck
-
-      - name: Lint
-        working-directory: site
-        run: npm run lint
-
-      - name: Unit tests
-        working-directory: site
-        run: npm run test
-
-      - name: E2E against production build
-        working-directory: site
-        run: npx playwright test
-
-  # Visual QA: the delivery is SEEN, not assumed. Builds a real app from the
-  # template, boots the production server, screenshots every screen at desktop
-  # and phone widths, and uploads them as the evidence artifact. This is TEST
-  # layer 5c of the state machine (docs/orchestration/quality-layers.md).
-  # Quality over cost: it runs on every develop push and PR.
+  # Visual QA: a entrega é VISTA, não suposta. Gera um app real do template,
+  # builda, screenshota cada tela em 1440 + 390 — e o spec EXIGE que o
+  # conteúdo esteja visível antes do print: screenshot de tela quebrada ou
+  # vazia falha o job. É a camada 5c do state machine
+  # (docs/orchestration/quality-layers.md).
   visual-qa:
     name: Visual QA
-    needs: [template]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -193,23 +74,37 @@ jobs:
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
-      - name: Build a real app and screenshot every screen
+      - name: Generate a real app from the template
+        run: node bin/create-sdd-ai-stack.mjs .sandbox-visual --template next --no-install --shortcuts stub --yes
+
+      - name: Install dependencies
+        working-directory: .sandbox-visual
+        run: npm install --no-audit --no-fund
+
+      - name: Write the capture spec (content first, then the screenshot)
+        working-directory: .sandbox-visual
         run: |
-          set -euo pipefail
-          node bin/create-sdd-ai-stack.mjs .sandbox-visual --template next --no-install --shortcuts stub --yes
-          cd .sandbox-visual
-          npm install --no-audit --no-fund
-          npm run build
-          npx next start -p 4180 &
-          SERVER_PID=$!
-          for i in $(seq 1 30); do
-            if curl -sf http://localhost:4180/ > /dev/null; then break; fi
-            if [ "$i" = "30" ]; then echo "::error::the production server did not start"; exit 1; fi
-            sleep 1
-          done
-          npx playwright screenshot --viewport-size 1440,900 http://localhost:4180/ evidence-desktop.png
-          npx playwright screenshot --viewport-size 390,844 http://localhost:4180/ evidence-phone.png
-          kill $SERVER_PID || true
+          cat > tests/e2e/capture.spec.ts <<'EOF'
+          import { expect, test } from "@playwright/test";
+          // A blank screen is not evidence: the heading must be visible
+          // before any screenshot is taken (docs/orchestration/quality-layers.md, layer 5c).
+          test("the landing renders, and the proof is attached", async ({ page }) => {
+            await page.goto("/");
+            await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await page.screenshot({ path: "evidence-desktop.png" });
+            await page.setViewportSize({ width: 390, height: 844 });
+            await page.screenshot({ path: "evidence-phone.png" });
+          });
+          EOF
+
+      # The app's own webServer builds and serves the production bundle —
+      # no manual background server in this workflow.
+      - name: Capture the evidence
+        working-directory: .sandbox-visual
+        # chromium on purpose: the capture proves the delivery renders, and the
+        # generated app's suite asserts both projects in its own gate.
+        run: npx playwright test tests/e2e/capture.spec.ts --project=chromium --reporter=line
 
       - name: Upload the visual evidence
         uses: actions/upload-artifact@v4
@@ -218,65 +113,43 @@ jobs:
           path: .sandbox-visual/evidence-*.png
           if-no-files-found: error
 
-  deploy-develop:
-    name: Deploy develop
-    needs: [ci, template, site, visual-qa]
+  # Publish next: em push na develop, a versão do package.json tem que ser
+  # um pré-release (contém hífen) e é publicada com o dist-tag `next`.
+  # É o "ambiente de develop" de uma biblioteca: o consumidor testa com
+  # `npm i <pkg>@next`. Versão já publicada → pula (idempotente).
+  publish-next:
+    name: Publish npm next
+    needs: [guard, visual-qa]
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-24.04
     environment:
-      name: develop
-      url: https://develop.sdd.marcelinosandroni.com
+      name: npm-next
     permissions:
       contents: read
       id-token: write
     steps:
       - uses: actions/checkout@v7
 
-      # The deploy target is a USER decision (docs/deploy-targets.md). This job
-      # reads the recorded choice and reports the recommendation for the stack
-      # when no choice exists yet — it never deploys to a host nobody chose.
-      # The real deploy step is filled in when the user picks a target.
-      - name: Detect the recorded deploy target
-        id: target
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      # Trusted Publishing (OIDC) needs npm >= 11.5.1, and the runner ships
+      # an older npm, so without this the OIDC never engages.
+      - name: Upgrade npm to a version with OIDC support
+        run: npm install -g npm@latest
+
+      - name: Publish the prerelease under the next tag
         run: |
           set -euo pipefail
-          if [ -f docs/deploy-target.md ]; then
-            # The user's recorded choice wins; this repo only hosts the contract.
-            CHOSEN=$(head -n 1 docs/deploy-target.md)
-            echo "chosen=$CHOSEN" >> "$GITHUB_OUTPUT"
-            echo "::notice::using the recorded deploy target: $CHOSEN"
-          else
-            # No choice yet: report the per-stack recommendation instead of
-            # deploying to a host nobody picked.
-            if [ -d template/next ]; then
-              echo "recommendation=Vercel Hobby (free, built by the Next.js creators) — used when the project is template next" >> "$GITHUB_OUTPUT"
-            fi
-            if [ -d template/spa ]; then
-              echo "recommendation=Cloudflare Pages (free, unlimited bandwidth) — used when the project is template spa" >> "$GITHUB_OUTPUT"
-            fi
-            echo "::notice::no deploy target chosen yet; see docs/deploy-targets.md for the per-stack recommendation"
+          VERSION=$(node -p "require('./package.json').version")
+          case "$VERSION" in
+            *-*) echo "::notice::$VERSION is a prerelease — publishing under tag next" ;;
+            *) echo "::error::$VERSION is not a prerelease. develop must carry a prerelease (e.g. 0.11.0-next.0); main publishes latest."; exit 1 ;;
+          esac
+          if npm view create-sdd-ai-stack@"$VERSION" version >/dev/null 2>&1; then
+            echo "::notice::$VERSION is already on npmjs; not republishing"
+            exit 0
           fi
-
-      - name: Announce the develop deploy target
-        run: |
-          if [ -n "${{ steps.target.outputs.chosen }}" ]; then
-            echo "::notice::deploy target: ${{ steps.target.outputs.chosen }}"
-          else
-            echo "::notice::recommended: ${{ steps.target.outputs.recommendation }}"
-            echo "::notice::pick a target and record it in docs/deploy-target.md — the user chooses"
-          fi
-          echo "::notice::the develop environment is a contract; the deploy step is filled once the target is chosen"
-
-  preview-comment:
-    name: Preview comment
-    needs: ci
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    permissions:
-      pull-requests: write
-      contents: read
-    steps:
-      - name: Placeholder preview comment
-        run: |
-          echo "::notice::Preview comment for PR ${{ github.event.pull_request.number }} is filled once the preview target is chosen (see docs/deploy-targets.md)."
-          echo "Contract: PR against develop → automatic preview deploy → user validates → release with confirm=true."
+          npm publish --access public --provenance --tag next
