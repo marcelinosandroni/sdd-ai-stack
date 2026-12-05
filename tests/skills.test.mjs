@@ -45,11 +45,24 @@ test("check-context: the constant is fixed, not solved from the data it checks",
   //
   // Planting the failure is the only way to know the difference, so the skill is run
   // against a repository whose Tier 1 has grown, and it has to fail.
+  //
+  // The growth is PROPORTIONAL to the tier, not fixed at 3kB. A fixed 3kB was
+  // calibrated when Tier 1 measured ~4.4k tokens; once the published claims were
+  // corrected to the honest ~5.1k, 3kB was 11.9% — inside the checker's 12%
+  // tolerance — and the contract silently lost its teeth. A contract whose planted
+  // failure shrinks as the repo grows honestly is a contract that expires. 30% of
+  // the tier's bytes exceeds the tolerance whatever the tier measures.
+  const tier1Files = ["AGENTS.md", "PREFLIGHT.md", "specs/PLAN.md"];
+  const tier1Bytes = tier1Files.reduce(
+    (sum, file) => sum + fs.statSync(path.join(REPO_ROOT, file)).size,
+    0,
+  );
+  const growth = Math.ceil(tier1Bytes * 0.3);
   const pref = path.join(REPO_ROOT, "PREFLIGHT.md");
   const original = fs.readFileSync(pref, "utf8");
 
   try {
-    fs.writeFileSync(pref, original + "\n" + "x".repeat(3000));
+    fs.writeFileSync(pref, original + "\n" + "x".repeat(growth));
     const grown = run("check-context");
 
     assert.notEqual(
