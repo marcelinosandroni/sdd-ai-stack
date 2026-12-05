@@ -172,9 +172,55 @@ jobs:
         working-directory: site
         run: npx playwright test
 
+  # Visual QA: the delivery is SEEN, not assumed. Builds a real app from the
+  # template, boots the production server, screenshots every screen at desktop
+  # and phone widths, and uploads them as the evidence artifact. This is TEST
+  # layer 5c of the state machine (docs/orchestration/quality-layers.md).
+  # Quality over cost: it runs on every develop push and PR.
+  visual-qa:
+    name: Visual QA
+    needs: [template]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Build a real app and screenshot every screen
+        run: |
+          set -euo pipefail
+          node bin/create-sdd-ai-stack.mjs .sandbox-visual --template next --no-install --shortcuts stub --yes
+          cd .sandbox-visual
+          npm install --no-audit --no-fund
+          npm run build
+          npx next start -p 4180 &
+          SERVER_PID=$!
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:4180/ > /dev/null; then break; fi
+            if [ "$i" = "30" ]; then echo "::error::the production server did not start"; exit 1; fi
+            sleep 1
+          done
+          npx playwright screenshot --viewport-size 1440,900 http://localhost:4180/ evidence-desktop.png
+          npx playwright screenshot --viewport-size 390,844 http://localhost:4180/ evidence-phone.png
+          kill $SERVER_PID || true
+
+      - name: Upload the visual evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-evidence-${{ github.sha }}
+          path: .sandbox-visual/evidence-*.png
+          if-no-files-found: error
+
   deploy-develop:
     name: Deploy develop
-    needs: [ci, template, site]
+    needs: [ci, template, site, visual-qa]
     if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-24.04
     environment:

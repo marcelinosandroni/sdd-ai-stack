@@ -6,6 +6,64 @@ All relevant changes to this template. Format based on
 
 ---
 
+## [1.1.0] — 2026-12-04
+
+> **Quality over cost, and the delivery is SEEN.** The state machine gained
+> quality layers that prove a delivery instead of assuming it: deterministic
+> commands, E2E per acceptance criterion, and a visual QA pass that boots the
+> real production build and screenshots every screen. A "passed" without
+> evidence is now a failure by definition.
+
+### ✨ Added
+
+- **Four quality layers** (`docs/orchestration/quality-layers.md`) — the TEST
+  node of the state machine now proves the delivery at four layers: 5a
+  deterministic commands (`typecheck`/`lint`/`test`/`build` run for real),
+  5b E2E per acceptance criterion, 5c visual QA, 5d an arbiter that fails on
+  any red layer. Each layer keeps its evidence — a command output, a trace, a
+  screenshot.
+- **`SKILLS/visual-qa/`** — boots the production build (never the dev server),
+  walks every flow, screenshots each screen at 1440px and 390px, and analyzes
+  the images against the visual criteria (renders, no-overflow, no-clipping,
+  targets ≥ 44px, tokens-applied, content-present, density-ok). Ships with the
+  rules to a generated app.
+- **`SKILLS/acceptance-criteria/`** — every task is born with testable criteria
+  and verified with evidence attached. A criterion with no evidence is a
+  failure, not a pass. Ships with the rules.
+- **Ensemble refinement** — three reviewers (architecture / security / UX) plus
+  an arbiter, instead of a single reviewer. Sub-agents are used whenever they
+  improve the validation: quality is the priority, not the bill.
+- **`docs/deploy-targets.md`** — the recommended free deploy target per stack:
+  **Vercel Hobby** for Next.js, **Cloudflare Pages** for the Vite SPA, **Render**
+  for backend rules — each with free alternatives and paid options, all as
+  RECOMMENDATIONS the user chooses. The deploy-develop job reads the recorded
+  choice from `docs/deploy-target.md` and never deploys to a host nobody picked.
+- **Visual QA job in `develop.yml`** — builds a real app from the template,
+  boots the production server, screenshots every screen, and uploads them as an
+  artifact. The deploy-develop job now needs it: no evidence, no deploy.
+
+### 🔧 Changed
+
+- **`SKILLS/state-machine-orchestration/`** — the six stages now carry the
+  quality layers, the ensemble, acceptance criteria, and the evidence package
+  the human reads before `confirm=true`.
+- **`docs/orchestration/state-machine.md`** — the state schema gained
+  `acceptanceCriteria`, `frontiers`, `reviewers`, `evidence`,
+  `circuitBreaker` and `transitions`.
+- **`RULE_SKILL_COPY_SKIP`** — `develop-flow`, `mcp-stitch-design` and
+  `state-machine-orchestration` now stay in this repo: their docs point at
+  files (`.github/workflows/`, `docs/DEVELOPMENT-FLOW.md`) that are not copied
+  to a generated app. `visual-qa` and `acceptance-criteria` deliberately ship.
+
+### Evidence
+
+- `npm test` **201/201**; `dogfood --full` **30/30** across next + spa
+  (chromium + firefox); `check:rules` / `check:docs` (83 docs) /
+  `check:context` / `check:facts` (201 tests, 83 docs) / `check:pack` green.
+- Site: 8 unit / 78 e2e green.
+
+---
+
 ## [1.0.0] — 2026-12-04
 
 > **Develop-first, release-only-with-permission.** The kit had no operating

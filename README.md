@@ -480,6 +480,8 @@ keeps that command runnable.
 | `create-task` | Registers a task in `specs/PLAN.md` from the task template | ✅ |
 | `install-submodule` | Installs the rules into an existing project + creates the shortcuts | ✅ |
 | `check-docs` | Validates that every relative link between documents resolves | ✅ |
+| `visual-qa` | Boots the production build, screenshots every screen, analyzes the images — the delivery is SEEN, evidence kept | ✅ |
+| `acceptance-criteria` | Defines testable criteria per task, verifies each with attached evidence | ✅ |
 | `check-rules` | Makes the written rules executable — English, identity, token agreement | ❌ |
 | `check-coverage` | Fails when line, branch or function coverage drops below the floor | ❌ |
 | `check-facts` | Recomputes every number these docs claim, and fails when one is stale | ❌ |
@@ -488,15 +490,25 @@ keeps that command runnable.
 | `dogfood` | Generates an app and walks the cycle the rules describe | ❌ |
 | `develop-flow` | Orchestrate work trees in `develop`, PRs, CI, user validation, and release to `main` after the first version | ❌ |
 | `mcp-stitch-design` | Design prototype via MCP: defaults to Google Stitch, links model/project ID into the repo, offers alternatives and lets the user choose | ❌ |
-|| `state-machine-orchestration` | Six-stage state machine (ideas → prototype → refinement → implementation → test → validation → main); detects environment and adapts; nothing hardcoded | ❌ |
+| `state-machine-orchestration` | Six-stage state machine (ideas → prototype → refinement → implementation → test → validation → main); detects environment and adapts; nothing hardcoded | ❌ |
 
-The eight marked ❌ verify **this repository** — its own tokens, its own coverage
+The six marked ❌ that begin with `check-`, plus `release` and `dogfood`,
+verify **this repository** — its own tokens, its own coverage
 floor, its own documented numbers, its own context budget, its own tarball — and
 they crash with `ENOENT` in a project that
 has none of those. They run in CI, against the thing they were written for, and
 `RULE_SKILL_COPY_SKIP` in `lib/constants.mjs` keeps them out of your `SDD/`. A
 check that breaks where it lands is worse than no check, because it looks like
 coverage and it is not.
+
+The last three (`develop-flow`, `mcp-stitch-design`, `state-machine-orchestration`)
+are **this repository's own development machine** — they describe branches,
+workflows and the six-stage orchestration, and their docs point at files
+(`.github/workflows/`, `docs/DEVELOPMENT-FLOW.md`) that belong to the kit, not to
+a generated app. They live in this repo's `SKILLS/` and are skipped by
+`RULE_SKILL_COPY_SKIP`. The two that a generated app *does* use — `visual-qa`
+and `acceptance-criteria` — ship with the rules, and so does
+`docs/orchestration/quality-layers.md`.
 
 ---
 

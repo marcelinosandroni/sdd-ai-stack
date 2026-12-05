@@ -32,12 +32,34 @@ node SDD/SKILLS/state-machine-orchestration/state-machine.mjs <project-name>
 
 | Stage | Node | What it does |
 |-------|------|--------------|
-| **Ideas** | Planner | Decomposes the user goal by context boundary, not by role |
-| **Prototype** | Designer | Creates a design prototype via MCP (default: Google Stitch; see `mcp-stitch-design` skill) |
-| **Refinement** | Reviewer | Critique → revision loop (capped at 3 revisions) |
-| **Implementation** | Executor | Generates code with deterministic tools |
-| **Test** | Verifier | Independent test agent that did not produce the output |
-| **Validation** | Human | Pauses and waits for explicit `confirm=true` |
+| **Ideas** | Planner | Decomposes by context boundary; writes acceptance criteria |
+| **Prototype** | Designer | Prototype via MCP (default: Google Stitch; `mcp-stitch-design`); seeds visual criteria |
+| **Refinement** | **3 reviewers** (architecture / security / UX) + arbiter | Ensemble critique; capped at 3 loops |
+| **Implementation** | Executor | Code + tests; parallel per frontier when 2+; deterministic tools before LLM |
+| **Test** | **4 layers** | 5a deterministic, 5b e2e per criterion, 5c visual QA, 5d arbiter |
+| **Validation** | **Human + evidence package** | Human reads the evidence, then `confirm=true` |
+
+## 🏗️ Quality layers (TEST node)
+
+Quality over cost — see `docs/orchestration/quality-layers.md`:
+
+| Layer | Name | Evidence kept |
+|-------|------|---------------|
+| 5a | Deterministic — `typecheck`/`lint`/`test`/`build` run for real | command output |
+| 5b | E2E per criterion (`acceptance-criteria` skill) | playwright trace |
+| 5c | Visual QA (`visual-qa` skill) — build, walk flows, screenshot (1440+390), analyze | screenshots + analysis.json |
+| 5d | Arbiter — consolidates; any red layer fails TEST | summary.md |
+
+**A delivery nobody has seen is a delivery nobody can trust.** Layer 5c makes
+the delivery VISIBLE and keeps the evidence — screenshots of the real app, not
+"it should work".
+
+## 👥 Ensemble (REFINEMENT node)
+
+Three reviewers with different perspectives — architecture (SRP, boundaries),
+security (leaks, validation, failures), UX (tokens, contrast, responsive,
+accessibility) — plus an arbiter. **Sub-agents whenever they improve the
+quality**, regardless of cost: quality is the priority, not the bill.
 
 ## 🔍 Environment detection (automatic)
 
@@ -53,9 +75,11 @@ The agent detects at runtime:
 
 - **No framework imposed.** If the environment already orchestrates (e.g. Hermes), no extra framework is added.
 - **User chooses when unsure.** Auto-detection may find multiple models/providers — the agent asks before picking.
-- **State is minimal.** Only stage, links, decisions, and pending confirmations are stored.
+- **State is minimal.** Only stage, links, decisions, evidence references, and pending confirmations are stored.
 - **Human-in-the-loop at Validation.** The machine pauses and waits for explicit confirmation before advancing to main/release.
 - **Compatible with develop-flow.** Validation maps to the `confirm=true` gate in the release workflow.
+- **Quality over cost.** Sub-agents, parallel frontiers, and extra reviewers are used whenever they improve the validation — the bill is not the constraint.
+- **No "passed" without evidence.** Every verdict carries its evidence (a command output, a trace, a screenshot). Absence of proof is failure.
 
 ## 📂 Files written into the repo
 
@@ -64,7 +88,8 @@ docs/orchestration/
 ├── provider.md          # chosen model provider (or "detect automatically")
 ├── framework.md         # orchestration framework (or "none / native")
 ├── state-persistence.md # where state is saved (detected from environment)
-└── state-machine.md     # definition of the 6 nodes and transitions
+├── state-machine.md     # the 6 nodes, layers, and transitions
+└── quality-layers.md    # the four TEST layers and the evidence package
 ```
 
 ## 🧠 Example conversation

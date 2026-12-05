@@ -11,7 +11,7 @@
  * verifies what it states". `npm run version:sync` rewrites it and the guard fails
  * the build if anyone forgets.
  */
-export const VERSION = "1.0.0";
+export const VERSION = "1.1.0";
 
 /**
  * The language and framework stacks, counted rather than typed.
