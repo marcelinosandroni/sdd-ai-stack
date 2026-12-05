@@ -1,33 +1,40 @@
 {
   "name": "sdd-ai-stack main branch protection",
   "target": "branch",
-  "target_line_range": "",
+  "enforcement": "active",
   "conditions": {
-    "ref": {
-      "pattern": "main"
+    "ref_name": {
+      "include": ["refs/heads/main"],
+      "exclude": []
     }
   },
-  "actions": {
-    "conditions": [
-      {
-        "action": "require_pull_request",
-        "reviewers": ["marcelinosandroni"],
-        "dismiss_stale_reviews": true
-      },
-      {
-        "action": "require_status_checks",
-        "checks": [
-          "Quality",
-          "Template",
-          "Supply Chain",
-          "Actions",
-          "Site",
-          "Dogfood"
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    {
+      "type": "pull_request",
+      "parameters": {
+        "required_approving_review_count": 0,
+        "dismiss_stale_reviews_on_push": true,
+        "require_code_owner_review": false,
+        "require_last_push_approval": false,
+        "required_review_thread_resolution": true,
+        "allowed_merge_methods": ["merge", "squash", "rebase"]
+      }
+    },
+    {
+      "type": "required_status_checks",
+      "parameters": {
+        "strict_required_status_checks_policy": false,
+        "required_status_checks": [
+          { "context": "Quality" },
+          { "context": "Template" },
+          { "context": "Supply Chain" },
+          { "context": "Actions" },
+          { "context": "Site" },
+          { "context": "Dogfood" }
         ]
       }
-    ]
-  },
-  "enforcement": "active",
-  "sort_order": 100,
-  "is_active": true
+    }
+  ]
 }

@@ -10,10 +10,24 @@ kit consumers. After creating a repo, apply them and adjust the `reviewers`.
 
 ## How to apply
 
-In `github.com/<owner>/<repo>/settings/rulesets` → **New ruleset** → import
-the JSON (or fill in the fields by hand). The rulesets REST API
-(`POST/PUT /repos/{owner}/{repo}/rulesets`) is unstable — the UI is the
-supported path.
+`gh` has no ruleset subcommand for writing (only `ruleset list/view/check`),
+but the REST endpoints work. **The payload must be the current schema** —
+`rules` as an array of typed rules (`required_status_checks` with
+`parameters.required_status_checks[].context`, `pull_request`, `deletion`,
+`non_fast_forward`) and `conditions.ref_name.{include,exclude}`. The legacy
+shape (`actions.conditions[]`, `ref.pattern`) answers **HTTP 500**, which is
+how this repository spent a day believing its own API was broken. The safe
+recipe is to read, edit and write back:
+
+```bash
+# read the ruleset, edit only the check list, write it back
+gh api repos/OWNER/REPO/rulesets/ID > ruleset.json
+# (edit ruleset.json — keep every rule, change the contexts)
+gh api -X PUT repos/OWNER/REPO/rulesets/ID --input ruleset.json
+```
+
+The UI (`/settings/rulesets`) also works and is fine for the first creation;
+the API is what makes the same change repeatable.
 
 ## The rule this repository already paid to learn
 
