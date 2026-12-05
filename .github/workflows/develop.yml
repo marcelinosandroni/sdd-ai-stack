@@ -39,25 +39,29 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&per_page=100" \
-            --jq '[.workflow_runs[] | select(.name == "CI" and .event == "push")] | sort_by(.created_at) | last | "\(.id) \(.conclusion)"')
-          if [ -z "$RUN" ] || [ "$RUN" = "null" ]; then
+          # The first version read the conclusion once and refused on a race:
+          # the CI push run for this SHA starts at the same moment this guard
+          # does, its conclusion is still `null`, and the guard called it
+          # failure. A guard that mistakes "not finished" for "failed" blocks
+          # every push — so the conclusion is waited for, not sampled.
+          RUN_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&per_page=100" \
+            --jq '[.workflow_runs[] | select(.name == "CI" and .event == "push")] | sort_by(.created_at) | last | .id // empty')
+          if [ -z "$RUN_ID" ]; then
             echo "::error::no CI push run found for $SHA. Wait for CI to finish."
             exit 1
           fi
-          RUN_ID="${RUN%% *}"
-          CONCLUSION="${RUN##* }"
-          echo "::notice::CI run $RUN_ID conclusion: $CONCLUSION"
-          if [ "$CONCLUSION" != "success" ]; then
-            echo "::error::CI for $SHA concluded '$CONCLUSION'. Refusing to publish next."
+          echo "::notice::CI run $RUN_ID — waiting for its conclusion"
+          if gh run watch "$RUN_ID" --exit-status >/dev/null 2>&1; then
+            echo "CI is green for $SHA"
+          else
+            echo "::error::CI for $SHA did not conclude success. Refusing to publish next."
             exit 1
           fi
-          echo "CI is green for $SHA"
 
-  # Visual QA: a entrega é VISTA, não suposta. Gera um app real do template,
-  # builda, screenshota cada tela em 1440 + 390 — e o spec EXIGE que o
-  # conteúdo esteja visível antes do print: screenshot de tela quebrada ou
-  # vazia falha o job. É a camada 5c do state machine
+  # Visual QA: the delivery is SEEN, not supposed. A real app is generated
+  # from the template, built, and screenshotted at 1440 + 390 — and the spec
+  # REQUIRES the content to be visible before the shot: a broken or blank
+  # screen fails the job. That is layer 5c of the state machine
   # (docs/orchestration/quality-layers.md).
   visual-qa:
     name: Visual QA
@@ -116,10 +120,10 @@ jobs:
           # hidden paths by default — the evidence existed and was not found.
           include-hidden-files: true
 
-  # Publish next: em push na develop, a versão do package.json tem que ser
-  # um pré-release (contém hífen) e é publicada com o dist-tag `next`.
-  # É o "ambiente de develop" de uma biblioteca: o consumidor testa com
-  # `npm i <pkg>@next`. Versão já publicada → pula (idempotente).
+  # Publish next: on a push to develop the version in package.json must be
+  # a prerelease (it contains a hyphen) and is published with the `next`
+  # dist-tag. It is a library's "develop environment": the consumer tries it
+  # with `npm i <pkg>@next`. An already-published version is skipped (idempotent).
   publish-next:
     name: Publish npm next
     needs: [guard, visual-qa]
