@@ -50,13 +50,24 @@ jobs:
             echo "::error::no CI push run found for $SHA. Wait for CI to finish."
             exit 1
           fi
-          echo "::notice::CI run $RUN_ID — waiting for its conclusion"
-          if gh run watch "$RUN_ID" --exit-status >/dev/null 2>&1; then
-            echo "CI is green for $SHA"
-          else
-            echo "::error::CI for $SHA did not conclude success. Refusing to publish next."
-            exit 1
-          fi
+          echo "::notice::CI run $RUN_ID — polling until it concludes"
+          for _ in $(seq 1 90); do
+            STATUS=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" \
+              --jq '"\(.status) \(.conclusion)"')
+            case "$STATUS" in
+              "completed success")
+                echo "CI is green for $SHA"
+                exit 0
+                ;;
+              completed*)
+                echo "::error::CI for $SHA concluded '$STATUS' — not success. Refusing to publish next."
+                exit 1
+                ;;
+            esac
+            sleep 10
+          done
+          echo "::error::CI for $SHA never concluded within 15 minutes. Refusing to publish next."
+          exit 1
 
   # Visual QA: the delivery is SEEN, not supposed. A real app is generated
   # from the template, built, and screenshotted at 1440 + 390 — and the spec
