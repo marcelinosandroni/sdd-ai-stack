@@ -7,6 +7,7 @@
 > 📦 **Where this file lives:** at the root of the `create-sdd-ai-stack` package.
 > Installed into a project it becomes **`SDD/AGENTS.md`**, and every path below is
 > relative to `SDD/`. That is why every link uses the `SDD/` prefix.
+>     before anyone reads it (the acceptance-criteria package).
 
 ---
 
@@ -46,6 +47,10 @@
 > 7. `SDD/stacks/clean-code.md` — the shared spine. Any language.
 > 8. `SDD/DESIGN.md` — only when touching UI.
 > 9. `SDD/stacks/language.md` — only if unsure about the output language.
+> 10. **`SDD/docs/DEVELOPMENT-FLOW.md`** — branches + channels (a library
+>     publishes `next`; an app deploys to a preview), and the run ledger —
+>     read it when the task touches git, a release, or any multi-step work.
+>     before anyone reads it (the acceptance-criteria package).
 >
 > **Tier 4 — never preloaded:** `stacks/{java,dotnet,go,python,angular,vue,svelte,
 > node-frameworks,node,database,ai,agent-tooling}.md` and the rest of the
