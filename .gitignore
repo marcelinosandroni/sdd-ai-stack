@@ -29,3 +29,4 @@ audit-test/
 
 site/package-lock.json
 .openchamber/
+.orchestration-state.json

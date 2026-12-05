@@ -22,11 +22,17 @@ metadata:
 Whenever a task spans multiple steps and needs a tracked, resumable flow:
 ideas → prototype → refinement → implementation → test → validation → main.
 
-## ▶️ Usage
+## ▶️ Usage — the ledger
 
 ```bash
-node SDD/SKILLS/state-machine-orchestration/state-machine.mjs <project-name>
+node SDD/SKILLS/state-machine-orchestration/state-machine-orchestration.mjs init "tela de login"
+node SDD/SKILLS/state-machine-orchestration/state-machine-orchestration.mjs add-criterion AC-1 e2e "visitante ve o form em /login"
+node SDD/SKILLS/state-machine-orchestration/state-machine-orchestration.mjs prove AC-1 --evidence docs/evidence/run-1/form.png
+node SDD/SKILLS/state-machine-orchestration/state-machine-orchestration.mjs advance test --evidence docs/evidence/run-1/gates.txt
+node SDD/SKILLS/state-machine-orchestration/state-machine-orchestration.mjs show
 ```
+
+The stages are fixed: `ideas → prototype → refinement → implementation → test → validation → main`. `advance` only accepts the next legal stage, `--evidence` paths must exist, and `validation`/`main` require every criterion proven.
 
 ## 🧩 The six stages
 
@@ -96,8 +102,24 @@ docs/orchestration/
 
 > **Agent:** "I will orchestrate this work in 6 stages: ideas, prototype, refinement, implementation, test and validation. I detected that you are running on Hermes Agent with NVIDIA models available. Do you want me to use model X or do you prefer another? I will not impose an orchestration framework — if Hermes is already handling that, I will not add anything extra."
 
-## 📋 Skill contract
+## 🪙 The ledger — what the script is, and is not
 
-This skill defines the contract. The actual execution (detecting providers,
-persisting state, running each node) is performed by the agent following this
-skill, adapted to whatever environment it is running in.
+**The agent does the work; the ledger keeps the truth.** A bookkeeping tool,
+not an engine: it holds `.orchestration-state.json` (stage, criteria,
+evidence, transitions) and refuses the transitions a forger would want —
+a stage out of sequence, an evidence path that does not exist, a validation
+with an unproven criterion. Two things a conversation cannot do:
+
+1. **Survive a context reset.** `show` answers "onde estávamos?" in five
+   lines; the next session reads the ledger instead of re-reading 200
+   messages and guessing.
+2. **Make a claim falsifiable.** `advance validation` exits 1 when a
+   criterion has no evidence — "it should work" becomes a technical
+   impossibility, not a request.
+
+**`advance main` records the release; it does not perform it.** The release
+workflow still demands the user's explicit `confirm=yes` — the ledger
+refuses to fake that too. Branch and release discipline lives in the
+workflows (`.github/workflows/`); this ledger owns the intra-task half.
+
+State file is a run artifact — gitignored, never committed.

@@ -74,6 +74,29 @@ security (leaks, validation, failures), UX (tokens, contrast, responsive,
 accessibility) — plus an arbiter that approves only with agreement. Quality over
 cost: sub-agents are used whenever they improve the validation.
 
+## The ledger (the executable part)
+
+The agent does the thinking and the building; the ledger keeps the truth.
+`SKILLS/state-machine-orchestration/state-machine-orchestration.mjs`:
+
+| Command | What it does |
+|---------|--------------|
+| `init "<task>" [--frontier name]...` | opens `.orchestration-state.json` at `ideas` (fails if a run is open) |
+| `add-criterion <id> <type> <statement>` | adds a testable criterion (evidence type: `unit`/`e2e`/`visual`/`lint`/`build`) |
+| `prove <id> --evidence <path>` | attaches evidence that must exist on disk |
+| `advance <stage> [--evidence path]...` | the next legal stage only; paths must exist; `validation`/`main` require every criterion proven |
+| `show` | five lines: stage, criteria, evidence, transitions, next legal stage |
+
+Two things a conversation cannot do, and this is why the ledger exists:
+**survive a context reset** (`show` answers where the run stands without
+re-reading 200 messages) and **make a claim falsifiable** (`advance
+validation` exits 1 when a criterion has no evidence — absence of proof is
+failure, not a request). `advance main` records the release; the GitHub
+workflow still demands the user's explicit `confirm=yes`.
+
+State file is a run artifact — gitignored, never committed. Branch and
+release discipline lives in the workflows; the ledger owns the intra-task half.
+
 ## Compatibility
 
 Works inside Hermes Agent and any other agent that can run Node.js and read/write
