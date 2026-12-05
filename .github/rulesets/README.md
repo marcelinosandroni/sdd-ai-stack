@@ -1,43 +1,42 @@
-# Rulesets de branches — referência
+# Branch rulesets — reference
 
-Estes JSONs são o modelo de proteção deste repositório (e um exemplo para
-quem consome o kit). Depois de criar um repo, aplique-os e ajuste os
-`reviewers`.
+These JSONs are this repository's own protection model, and an example for
+kit consumers. After creating a repo, apply them and adjust the `reviewers`.
 
-| Arquivo | Branch | O que garante |
-|---------|--------|---------------|
-| `main.json` | `main` | nada entra sem PR + os 6 checks verdes |
-| `develop.json` | `develop` | o mesmo, no canal de integração |
+| File | Branch | What it guarantees |
+|------|--------|--------------------|
+| `main.json` | `main` | nothing merges without a PR + the six checks green |
+| `develop.json` | `develop` | the same, on the integration channel |
 
-## Como aplicar
+## How to apply
 
-Em `github.com/<owner>/<repo>/settings/rulesets` → **New ruleset** → importe
-o JSON (ou preencha os campos à mão). A API REST de rulesets
-(`POST/PUT /repos/{owner}/{repo}/rulesets`) está instável — cria pela UI.
+In `github.com/<owner>/<repo>/settings/rulesets` → **New ruleset** → import
+the JSON (or fill in the fields by hand). The rulesets REST API
+(`POST/PUT /repos/{owner}/{repo}/rulesets`) is unstable — the UI is the
+supported path.
 
-## Regra que este repositório já aprendeu pagando
+## The rule this repository already paid to learn
 
-**`checks` precisa ser o nome dos checks que existem de verdade.** Um workflow
-chamado `CI` não cria um check chamado `CI` — o GitHub Actions reporta um
-check por JOB. Antes de exigir um check, liste os que existem:
+**`checks` must be the names of checks that actually exist.** A workflow
+named `CI` does NOT create a check called `CI` — GitHub Actions reports one
+check per JOB. Before requiring a check, list the ones that exist:
 
 ```bash
 gh api repos/OWNER/REPO/commits/SHA/check-runs --jq '.check_runs[].name'
 ```
 
-Exigir um contexto que nenhum check reporta trava todo PR para sempre — o
-portão que parece ativo e que nada passa.
+Requiring a context that no check reports blocks every PR forever — the
+gate that looks active and that nothing can pass.
 
-## Aprovação do próprio PR
+## Approving your own PR
 
-Com agents operando com as credenciais do dono, autor e revisor são a mesma
-pessoa: **aprovar o próprio PR funciona e conta** (padrão do GitHub). Para
-código gerado por agent, recomenda-se uma leitura humana antes do merge — a
-configuração não bloqueia, a disciplina sim.
+With agents operating under the owner's credentials, author and reviewer
+are the same person: **approving your own PR works and counts** (GitHub's
+default). For agent-written code, a human read before merge is still the
+recommendation — the configuration does not block it, discipline does.
 
-## A lei que rege
+## The law that governs
 
-Depois da primeira versão, nada sobe direto: feature → PR → CI verde →
-`develop` (publica `next`) → validado pelo usuário → `main` (publica
-`latest` com `confirm=yes`). Contrato completo:
-`docs/DEVELOPMENT-FLOW.md`.
+After the first version, nothing lands directly: feature → PR → green CI →
+`develop` (publishes `next`) → user validates → `main` (publishes `latest`
+with `confirm=yes`). Full contract: `docs/DEVELOPMENT-FLOW.md`.
