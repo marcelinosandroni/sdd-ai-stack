@@ -1,15 +1,15 @@
 name: Develop
 
-# CI e deploy automático do ambiente de develop.
+# CI and automatic deploy of the develop environment.
 #
-# O contrato do desenvolvimento agêntico (docs/DEVELOPMENT-FLOW.md) diz:
-#   - depois da primeira versao, nada sobe direto para main
-#   - tudo entra por develop, em PRs com CI verde
-#   - deploy automatico no ambiente de develop a cada merge
-#   - release para main so com confirm=true do usuario
+# The agêntic development contract (docs/DEVELOPMENT-FLOW.md) says:
+#   - after the first version, nothing goes straight to main
+#   - everything enters through develop, in PRs with green CI
+#   - automatic deploy to the develop environment on every merge
+#   - release to main only with the user's confirm=true
 #
-# Este workflow cobre: PRs contra develop, push em develop, e o deploy
-# automatico do ambiente de develop/preview.
+# This workflow covers: PRs against develop, push to develop, and the
+# automatic deploy of the develop/preview environment.
 on:
   push:
     branches: [develop]
@@ -39,7 +39,7 @@ jobs:
         run: |
           set -euo pipefail
           RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&per_page=100" \
-            --jq '[.workflow_runs[] | select(.name == "CI" and .event == "push")] | sort_by(.created_at) | last | "\\(.id) \\(.conclusion)"')
+            --jq '[.workflow_runs[] | select(.name == "CI" and .event == "push")] | sort_by(.created_at) | last | "\(.id) \(.conclusion)"')
           if [ -z "$RUN" ] || [ "$RUN" = "null" ]; then
             echo "::error::no CI push run found for $SHA. Wait for CI to finish."
             exit 1
@@ -186,11 +186,40 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Announce develop deploy target
+      # The deploy target is a USER decision (docs/deploy-targets.md). This job
+      # reads the recorded choice and reports the recommendation for the stack
+      # when no choice exists yet — it never deploys to a host nobody chose.
+      # The real deploy step is filled in when the user picks a target.
+      - name: Detect the recorded deploy target
+        id: target
         run: |
-          echo "::notice::Deploy de develop está configurado como contrato."
-          echo "::notice::Preencha o destino real (Vercel/Cloudflare/Pages) aqui."
-          echo "::notice::URL do ambiente: https://develop.sdd.marcelinosandroni.com"
+          set -euo pipefail
+          if [ -f docs/deploy-target.md ]; then
+            # The user's recorded choice wins; this repo only hosts the contract.
+            CHOSEN=$(head -n 1 docs/deploy-target.md)
+            echo "chosen=$CHOSEN" >> "$GITHUB_OUTPUT"
+            echo "::notice::using the recorded deploy target: $CHOSEN"
+          else
+            # No choice yet: report the per-stack recommendation instead of
+            # deploying to a host nobody picked.
+            if [ -d template/next ]; then
+              echo "recommendation=Vercel Hobby (free, built by the Next.js creators) — used when the project is template next" >> "$GITHUB_OUTPUT"
+            fi
+            if [ -d template/spa ]; then
+              echo "recommendation=Cloudflare Pages (free, unlimited bandwidth) — used when the project is template spa" >> "$GITHUB_OUTPUT"
+            fi
+            echo "::notice::no deploy target chosen yet; see docs/deploy-targets.md for the per-stack recommendation"
+          fi
+
+      - name: Announce the develop deploy target
+        run: |
+          if [ -n "${{ steps.target.outputs.chosen }}" ]; then
+            echo "::notice::deploy target: ${{ steps.target.outputs.chosen }}"
+          else
+            echo "::notice::recommended: ${{ steps.target.outputs.recommendation }}"
+            echo "::notice::pick a target and record it in docs/deploy-target.md — the user chooses"
+          fi
+          echo "::notice::the develop environment is a contract; the deploy step is filled once the target is chosen"
 
   preview-comment:
     name: Preview comment
@@ -203,5 +232,5 @@ jobs:
     steps:
       - name: Placeholder preview comment
         run: |
-          echo "::notice::Preview comment para PR ${{ github.event.pull_request.number }} será preenchido quando o destino do preview (Vercel/Cloudflare/Pages) for definido."
-          echo "Contrato: PR contra develop → deploy automático no preview → validação do usuário → release com confirm=true."
+          echo "::notice::Preview comment for PR ${{ github.event.pull_request.number }} is filled once the preview target is chosen (see docs/deploy-targets.md)."
+          echo "Contract: PR against develop → automatic preview deploy → user validates → release with confirm=true."
