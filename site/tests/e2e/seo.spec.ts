@@ -180,9 +180,10 @@ test("the hero states the version that is actually published", async ({ page }) 
   const shown = /v(\d+\.\d+\.\d+(?:-[\w.-]+)?)/i.exec(hero)?.[1];
 
   expect(shown, `no version in the hero: "${hero}"`).toBeTruthy();
-  expect(shown?.toLowerCase(), `hero states ${shown}, package.json states ${PUBLISHED_VERSION}`).toBe(
-    PUBLISHED_VERSION.toLowerCase(),
-  );
+  expect(
+    shown?.toLowerCase(),
+    `hero states ${shown}, package.json states ${PUBLISHED_VERSION}`,
+  ).toBe(PUBLISHED_VERSION.toLowerCase());
 });
 
 test("the hero states the stack count that is actually maintained", async ({ page }) => {
