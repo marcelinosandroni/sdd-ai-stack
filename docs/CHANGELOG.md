@@ -6,18 +6,24 @@ All relevant changes to this template. Format based on
 
 ---
 
-## [1.0.0] — 2026-12-04
+## [0.10.0] — 2026-12-04
 
 > **The kit stops being a rule file and becomes an agêntic development
 > machine.** Two gaps closed at once. First, the kit had no operating model for
 > agêntic development after the first version: everything could go straight to
 > `main` with no preview, no user validation, and no gate for "did a human
 > actually look at this?". Second, the flow it now enforces had no proof — a
-> green build is not a delivery, and "it should work" is not evidence. This is
-> the first release of the 1.x line: develop-first, release only with your
-> explicit permission, and a delivery that is **seen** before it is confirmed.
-> Quality over cost — sub-agents, parallel frontiers and extra reviewers are
-> used whenever they improve the validation.
+> green build is not a delivery, and "it should work" is not evidence. This
+> release is develop-first, release only with your explicit permission, and a
+> delivery that is **seen** before it is confirmed. Quality over cost —
+> sub-agents, parallel frontiers and extra reviewers are used whenever they
+> improve the validation.
+>
+> **Minor, not major.** By this repository's own law (`stacks/git.md`
+> §VERSIONING, `docs/RELEASE.md`), `1.0.0` is reserved for a structural
+> rewrite of the rules — Next 16 → 17, or a new `SDD/` shape. New rules, new
+> skills and new CI jobs are a minor, and `0.8.0 → 0.9.0` was the published
+> sequence this continues.
 
 ### ✨ Added — the agêntic flow
 
