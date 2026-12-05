@@ -42,6 +42,8 @@ Every change after the first version follows this path, without exception:
 ## Rules of ouro
 
 - **Nothing goes straight to `main`** after the first version.
+- **Never `git push origin develop` either** — the ruleset rejects the direct push (`push declined due to repository rule violations`). The branch + PR is the only door into a protected branch; the rejection is the mechanism working, not an obstacle. Before any push to a protected branch: `gh ruleset check <branch>`.
+- **`gh pr merge` waits for every check.** The six CI checks (Quality, Template, Supply Chain, Actions, Site, Dogfood) are the gate — never `--admin` to force a merge the policy blocked: the policy and the checks disagreeing is a ruleset defect to fix, not a wall to bypass.
 - **Each feature = one work tree isolated.** Never share state between work trees.
 - **Each PR = one feature.** Don't stack features into a single PR.
 - **Green CI before merge.** If CI fails, don't merge.
@@ -129,6 +131,8 @@ Or create and push a `v*` tag (tag push triggers the release automatically, but 
 
 ## What NOT to do
 
+- Don't push directly to `develop` OR `main` (except first version) — this skill used to forbid only `main`, and an agent session pushed straight to `develop` because of exactly that hole. The ruleset catches even that; the skill must say it too.
+- Don't merge a policy-blocked PR with `--admin` — fix the ruleset (a required check that no check reports is the usual suspect).
 - Don't commit directly to `main` (except first version).
 - Don't merge develop to main without explicit user authorization.
 - Don't skip the develop deploy. The user needs to see the preview before authorizing.
