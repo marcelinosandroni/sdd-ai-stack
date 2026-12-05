@@ -37,6 +37,8 @@ recommendation — the configuration does not block it, discipline does.
 
 ## The law that governs
 
-After the first version, nothing lands directly: feature → PR → green CI →
-`develop` (publishes `next`) → user validates → `main` (publishes `latest`
-with `confirm=yes`). Full contract: `docs/DEVELOPMENT-FLOW.md`.
+After the first version, nothing lands directly: feature → PR → **on
+`develop`, checks green means merge — automatic, no human review** → `develop`
+publishes `next` → user validates → `main` (publishes `latest` with
+`confirm=yes`, the only branch that waits for a human). Full contract:
+`docs/DEVELOPMENT-FLOW.md`.
