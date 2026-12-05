@@ -32,6 +32,7 @@
 | [14](./history/phases/phase-14-a-kit-that-ships-itself.md) | A kit that ships itself | Two palettes, the identity, a responsive law with teeth, the signature opt-in, and an install that speaks your package manager |
 | [15](./history/phases/phase-15-the-law-holds-everywhere.md) | The law holds everywhere | The design contract ports to the SPA and immediately catches the kit's own 44px defect; every release ships with its notes; the README shows what the kit produces |
 | [16](./history/phases/phase-16-develop-first-release-contract.md) | Develop-first release contract | develop-first flow, confirm=true release gate, develop.yml CI+deploy, develop-flow skill, README SKILLS table |
+| [17](./history/phases/phase-17-the-channel-and-the-ledger.md) | A library has environments too | `develop` publishes npm `next` (not a hosted placeholder), the state machine becomes an executable ledger, the release skill understands prereleases, and axe-core convicts the kit's own contrast |
 
 ---
 

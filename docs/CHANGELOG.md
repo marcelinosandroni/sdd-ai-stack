@@ -6,6 +6,62 @@ All relevant changes to this template. Format based on
 
 ---
 
+## [Unreleased]
+
+> **The kit ships the way it tells you to build.** Three gaps closed. First, a
+> library has environments too — and this one had none: work landed on `main`
+> with no channel between a commit and `npm install create-sdd-ai-stack`.
+> `develop` now publishes the npm `next` dist-tag (prereleases only), and
+> `latest` is still main's, still with your explicit `confirm=yes`. Second, the
+> state machine was a document — the stages existed in prose and the only thing
+> enforcing them was politeness; it is now a ledger that refuses a stage out of
+> sequence and a validation with a criterion that has no evidence. Third, the
+> kit's own landing preached WCAG AA while its muted tokens measured 3.2:1 —
+> an independent judge (axe-core) now runs against the built page, and the
+> tokens it convicted were fixed, not exempted.
+
+### ✨ Added — the develop channel
+
+- **`.github/workflows/develop.yml`** — the `develop` branch's channel: CI
+  guard, visual QA (content-first capture), then `npm publish --tag next`
+  with provenance. The workflow refuses a non-prerelease from `develop`.
+- **The two-channel model documented** — `docs/DEVELOPMENT-FLOW.md`,
+  `docs/deploy-targets.md` (libraries first) and the README: `next` is the
+  preview, `latest` is the release, and `npm version 0.11.0` strips the
+  prerelease when a release leaves `main`.
+
+### ✨ Added — the run ledger
+
+- **`SKILLS/state-machine-orchestration/state-machine-orchestration.mjs`** —
+  the executable half of the state machine: `init`, `add-criterion`, `prove`,
+  `advance`, `show`. The ledger survives a context reset (`show` answers where
+  the run stands) and makes claims falsifiable (`advance validation` exits 1
+  without per-criterion evidence). `advance main` records the release; the
+  workflow still demands `confirm=yes`.
+
+### ✨ Added — quality gates
+
+- **`site/tests/e2e/axe.spec.ts`** — axe-core against the built landing, the
+  independent judge next to our own assertions.
+- **`template/next/tests/e2e/design.spec.ts`** — the contract now drives
+  `/app` too: 44px targets, the 13px floor and zero overflow asserted on the
+  route the visitor is actually sent to, not only on the landing.
+
+### 🛠️ Fixed
+
+- **`SKILLS/release/release.mjs`** — a prerelease is valid semver (the dry run
+  used to abort on `develop`'s own version), and a real release refuses to
+  start from a prerelease: `latest` is main's, `next` consumes it.
+- **Contrast (WCAG AA)** — `--color-text-muted` (3.24:1) and the phosphor
+  muted green (3.87:1) were below AA on every dark surface; the canonical
+  theme and its copies now measure 5.5:1. The tokens were raised, not
+  exempted.
+- **`site/tests/e2e/seo.spec.ts`** — the hero-version assertion now captures
+  the prerelease suffix, so a page that states the truth stops failing
+  against a truncated expectation.
+
+---
+
 ## [0.10.0] — 2026-12-04
 
 > **The kit stops being a rule file and becomes an agêntic development
