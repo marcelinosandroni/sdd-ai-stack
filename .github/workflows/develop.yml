@@ -39,15 +39,22 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          # The first version read the conclusion once and refused on a race:
-          # the CI push run for this SHA starts at the same moment this guard
-          # does, its conclusion is still `null`, and the guard called it
-          # failure. A guard that mistakes "not finished" for "failed" blocks
-          # every push — so the conclusion is waited for, not sampled.
-          RUN_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&per_page=100" \
-            --jq '[.workflow_runs[] | select(.name == "CI" and .event == "push")] | sort_by(.created_at) | last | .id // empty')
+          # Two races live here, and this guard has met both. The first
+          # conclusion race read `null` mid-run and called it failure. The
+          # second existence race queried the API two seconds after the push,
+          # before the CI run was indexed, and found nothing — both are the
+          # same mistake: a guard that reads "not yet" as "no". So the lookup
+          # retries, and only the actual conclusion finishes the job.
+          RUN_ID=""
+          for _ in $(seq 1 24); do
+            RUN_ID=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$SHA&per_page=100" \
+              --jq '[.workflow_runs[] | select(.name == "CI" and .event == "push")] | sort_by(.created_at) | last | .id // empty')
+            if [ -n "$RUN_ID" ]; then break; fi
+            echo "::notice::CI run for $SHA not indexed yet — retrying in 15s"
+            sleep 15
+          done
           if [ -z "$RUN_ID" ]; then
-            echo "::error::no CI push run found for $SHA. Wait for CI to finish."
+            echo "::error::no CI push run found for $SHA after 6 minutes. Wait for CI to finish."
             exit 1
           fi
           echo "::notice::CI run $RUN_ID — polling until it concludes"
