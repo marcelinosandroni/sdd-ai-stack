@@ -1,0 +1,33 @@
+{
+  "name": "sdd-ai-stack main branch protection",
+  "target": "branch",
+  "target_line_range": "",
+  "conditions": {
+    "ref": {
+      "pattern": "main"
+    }
+  },
+  "actions": {
+    "conditions": [
+      {
+        "action": "require_pull_request",
+        "reviewers": ["marcelinosandroni"],
+        "dismiss_stale_reviews": true
+      },
+      {
+        "action": "require_status_checks",
+        "checks": [
+          "Quality",
+          "Template",
+          "Supply Chain",
+          "Actions",
+          "Site",
+          "Dogfood"
+        ]
+      }
+    ]
+  },
+  "enforcement": "active",
+  "sort_order": 100,
+  "is_active": true
+}
