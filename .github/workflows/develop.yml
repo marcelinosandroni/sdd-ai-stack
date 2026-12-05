@@ -112,6 +112,9 @@ jobs:
           name: visual-evidence-${{ github.sha }}
           path: .sandbox-visual/evidence-*.png
           if-no-files-found: error
+          # The sandbox is a dot-directory, and the upload action's glob skips
+          # hidden paths by default — the evidence existed and was not found.
+          include-hidden-files: true
 
   # Publish next: em push na develop, a versão do package.json tem que ser
   # um pré-release (contém hífen) e é publicada com o dist-tag `next`.
