@@ -54,9 +54,13 @@ rule; it is a surprise. So:
 1. **Before any push to a protected branch:** `gh ruleset check <branch>` — it
    prints the rules that apply. If a `pull_request` rule is there, the direct
    push is already dead and the PR is the path.
-2. **Open the PR, then wait for it — not for your own local gates.** The six
-   CI checks (Quality, Template, Supply Chain, Actions, Site, Dogfood) are the
-   gate. `gh pr merge` only when every one is green.
+2. **Open the PR, then merge it the moment the checks are green.** On
+   `develop` there is no human review step — the checks ARE the review, and the
+   merge is automatic: `gh pr merge <n> --squash --delete-branch` refuses while
+   anything is pending, so the command is the gate. The checks required by the
+   develop ruleset are the CI jobs plus Visual QA (Quality, Template, Supply
+   Chain, Actions, Site, Dogfood, Visual QA). `main` is the only branch that
+   waits for a human — the user's explicit authorization.
 3. **Never `--admin` to force it.** A merge blocked by policy means the policy
    and the checks disagree (a required check that no check reports, a review
    rule nobody configured). Fix the ruleset; do not bypass the one mechanism

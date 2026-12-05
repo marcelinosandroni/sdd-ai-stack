@@ -46,7 +46,7 @@ Every change after the first version follows this path, without exception:
 - **`gh pr merge` waits for every check.** The six CI checks (Quality, Template, Supply Chain, Actions, Site, Dogfood) are the gate — never `--admin` to force a merge the policy blocked: the policy and the checks disagreeing is a ruleset defect to fix, not a wall to bypass.
 - **Each feature = one work tree isolated.** Never share state between work trees.
 - **Each PR = one feature.** Don't stack features into a single PR.
-- **Green CI before merge.** If CI fails, don't merge.
+- **Green CI before merge.** If CI fails, don't merge. On `develop`, green CI IS the approval: merge the moment the checks pass — no review, no human in the loop. On `main`, never without the user's explicit authorization.
 - **Automatic deploy to develop** on every merge. The user validates there.
 - **Release only with `confirm=true`**. The release workflow requires explicit confirmation in `workflow_dispatch`. Without it, it doesn't publish.
 - **If the user doesn't authorize, it stays in `develop` forever.** Don't force the release.
@@ -101,8 +101,16 @@ The `develop.yml` workflow runs Guard → CI → Template → Site. Follow it un
 ### 7. Merge into develop
 
 ```bash
-gh pr merge <number> --squash
+gh pr merge <number> --squash --delete-branch
 ```
+
+**On `develop`, the merge is automatic: the moment the checks are green, merge.**
+No review is required, no approval, no waiting for a human — the checks ARE the
+review. (`gh pr merge` refuses while anything is pending, so the command is the
+gate.) The one exception to automaticity: if the merge is blocked by *policy*
+(`mergeable_state: blocked`), stop — the ruleset and the checks disagree (a
+required check that no check reports is the usual suspect); fix the ruleset,
+never `--admin`. `main` is the opposite: explicit user authorization only.
 
 ### 8. User validates in the develop preview
 
