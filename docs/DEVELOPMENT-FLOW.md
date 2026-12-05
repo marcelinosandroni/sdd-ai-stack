@@ -41,6 +41,27 @@ If you change your mind about an environment, change it here — it doesn't live
 
 The agent only advances to `main`/release if you confirm explicitly. Without confirmation, it stays in `develop` forever.
 
+### The push gate — the rule that exists because it was broken once
+
+**Never `git push origin develop` or `main`.** The ruleset rejects it
+(`push declined due to repository rule violations`), and the rejection is the
+point: after the first version, changes enter a protected branch **only** by
+PR — feature branch → PR → the six checks green → merge. One agent session
+pushed straight to `develop` because the law lived in the conversation and in
+the ruleset config, never in this file. A rule the agent cannot read is not a
+rule; it is a surprise. So:
+
+1. **Before any push to a protected branch:** `gh ruleset check <branch>` — it
+   prints the rules that apply. If a `pull_request` rule is there, the direct
+   push is already dead and the PR is the path.
+2. **Open the PR, then wait for it — not for your own local gates.** The six
+   CI checks (Quality, Template, Supply Chain, Actions, Site, Dogfood) are the
+   gate. `gh pr merge` only when every one is green.
+3. **Never `--admin` to force it.** A merge blocked by policy means the policy
+   and the checks disagree (a required check that no check reports, a review
+   rule nobody configured). Fix the ruleset; do not bypass the one mechanism
+   that catches what the agent's own rules miss.
+
 ### When to use each path
 
 - **First version:** can go straight to `main` without passing through `develop`. This is the only moment `main` receives without prior validation in `develop`.
