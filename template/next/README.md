@@ -15,14 +15,19 @@
 ## Commands
 
 ```bash
-npm run dev         # http://localhost:3000
-npm run build       # production build
-npm run typecheck   # tsc --noEmit
-npm run lint        # biome check
-npm run test:unit   # vitest (watch)
-npm run test:coverage
-npm run test:e2e    # playwright
+pnpm run dev         # http://localhost:3000
+pnpm run build       # production build
+pnpm run typecheck   # tsc --noEmit
+pnpm run lint        # biome check
+pnpm run test:unit   # vitest (watch)
+pnpm run test:coverage
+pnpm run test:e2e    # playwright
 ```
+
+**pnpm, not npm** — this project ships `packageManager` + `pnpm-lock.yaml`, so
+`pnpm install --frozen-lockfile` installs exactly the lock CI ran, in seconds
+(the content-addressed store hard-links what you already have) and strict mode
+keeps phantom dependencies from resolving at all.
 
 ## Project rules
 

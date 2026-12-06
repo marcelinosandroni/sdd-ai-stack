@@ -47,7 +47,7 @@ node SDD/SKILLS/dogfood/dogfood.mjs --keep   # leave the app on disk to inspect
 
 ## ⏭️ What it skips, and why
 
-`npm install` and the E2E suite are behind `--full`. Both run in `ci.yml` against
+`<pm> install` (pm from the app lockfile) and the E2E suite are behind `--full`. Both run in `ci.yml` against
 the template already; repeating them here would triple the job to re-prove what
 the Template job proves. This script is about what a generated app has **that the
 template does not** — the rules, the skills, the automations.
@@ -57,7 +57,7 @@ template does not** — the rules, the skills, the automations.
 A gate that could not run is printed in its own column with the reason:
 
 ```
-  ○ npm run test:e2e  — skipped: the host cannot start a Playwright browser
+  ○ <pm> run test:e2e — skipped: the host cannot start a Playwright browser
 ```
 
 Firefox does not launch on the Windows sandbox this was written on, and CI runs

@@ -44,4 +44,4 @@ src/features/billing/
       invariant — the file is created for you, empty assertions are not
 - [ ] Register the task in `SDD/specs/PLAN.md` (`[-]`)
 - [ ] Create the route in `src/app/` **routing only**
-- [ ] `npm run typecheck && npm run test:unit && npm run test:e2e`
+- [ ] `pnpm run typecheck && pnpm run test:unit && pnpm run test:e2e`

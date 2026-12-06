@@ -2,6 +2,7 @@
   "name": "sdd-ai-stack-spa",
   "version": "1.0.0",
   "private": true,
+  "packageManager": "pnpm@12.15.0",
   "type": "module",
   "engines": {
     "node": ">=20.9.0"

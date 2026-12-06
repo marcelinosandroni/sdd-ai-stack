@@ -26,5 +26,5 @@ the title, and inserts a `[ ]` entry into the current phase list in `PLAN.md`.
 - [ ] Fill the **acceptance criteria** — behaviour, not commands
 - [ ] Fill the security checklist if the task touches an action, query or route
 - [ ] If the task is bigger than an hour, run this again and split it
-- [ ] `npm run typecheck && npm run lint && npm run test` — see
+- [ ] `pnpm run typecheck && pnpm run lint && pnpm run test` — see
       [`PREFLIGHT.md`](../../PREFLIGHT.md) for what each command proves

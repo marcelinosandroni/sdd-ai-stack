@@ -10,11 +10,15 @@
 ## 🎯 The order
 
 ```bash
-npm run typecheck    # 1. the types are consistent
-npm run lint         # 2. the style and the imports are clean
-npm run test         # 3. the business rules hold
-npm run build        # 4. the production build works
-npm run test:e2e     # 5. the real user flow works, in a real browser
+pnpm run typecheck   # 1. the types are consistent
+pnpm run lint        # 2. the style and the imports are clean
+pnpm run test        # 3. the business rules hold
+pnpm run build       # 4. the production build works
+pnpm run test:e2e    # 5. the real user flow works, in a real browser
+
+# pnpm, not npm: this project ships packageManager + pnpm-lock.yaml. The store
+# makes every install after the first take seconds, and the lock honoured with
+# `pnpm install --frozen-lockfile` is the same one CI ran.
 ```
 
 Run them in that order. A failure in 1 means 2, 3 and 4 will produce noise; fix
@@ -71,11 +75,11 @@ Paste this at the end of every task. Full command, full result, real counts.
 
 ```markdown
 **Evidence:**
-- `npm run typecheck` → 0 errors
-- `npm run lint` → 0 errors, 0 warnings
-- `npm run test` → N passed (N)          ← your real count
-- `npm run build` → ✓ Compiled successfully
-- `npm run test:e2e` → N passed (N)      ← your real count
+- `pnpm run typecheck` → 0 errors
+- `pnpm run lint` → 0 errors, 0 warnings
+- `pnpm run test` → N passed (N)          ← your real count
+- `pnpm run build` → ✓ Compiled successfully
+- `pnpm run test:e2e` → N passed (N)      ← your real count
 ```
 
 **Never** compress the evidence. A token-saving tool may shorten your prose; it

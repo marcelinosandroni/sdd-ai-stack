@@ -106,9 +106,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+          run_install: false
+
       - uses: actions/setup-node@v7
-        # No `cache: npm`: the root is a zero-dependency CLI package, and the app is
-        # generated into .sandbox-<template> (which has no lockfile until install).
+        # No `cache: pnpm` on the root: it is a zero-dependency CLI package, and the
+        # app is generated into .sandbox-<template> — whose lockfile only exists
+        # after the template's own pnpm-lock.yaml is scaffolded in.
         with:
           node-version: 22
 
@@ -144,16 +150,20 @@ jobs:
             node bin/create-sdd-ai-stack.mjs "$app" --template "$t" --no-install --shortcuts stub --yes
 
             cd "$app"
-            npm install --no-audit --no-fund
-            npm run typecheck
-            npm run lint
-            npm run test
-            npm run build
+            # The template ships its own pnpm-lock.yaml and packageManager, so the
+            # generated app speaks pnpm — the CI speaks it too. `--frozen-lockfile`
+            # means a template whose lock drifted from its package.json fails here
+            # instead of quietly installing something else.
+            pnpm install --frozen-lockfile
+            pnpm run typecheck
+            pnpm run lint
+            pnpm run test
+            pnpm run build
 
             # E2E runs against the production build, never the dev server. A dev
             # server compiles on demand, so a route that only breaks after bundling
             # passes E2E and fails the user.
-            npm run test:e2e
+            pnpm run test:e2e
 
             # Back to the repository root, and only there. `cd -` already returns
             # to where the loop started, so a further `cd ..` steps outside the
@@ -185,35 +195,46 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
+      # pnpm, not npm: the store splits the ~100 packages by content hash, a
+      # second install is nearly free, and one `pnpm-lock.yaml` is the lock
+      # the whole channel agrees on. `packageManager` in site/package.json
+      # names the version; this action installs it.
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+          run_install: false
+
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
 
       - name: Install dependencies
         working-directory: site
-        run: npm install --no-audit --no-fund
+        run: pnpm install --frozen-lockfile
 
       - name: Typecheck
         working-directory: site
-        run: npm run typecheck
+        run: pnpm run typecheck
 
       - name: Lint
         working-directory: site
-        run: npm run lint
+        run: pnpm run lint
 
       - name: Unit tests
         working-directory: site
-        run: npm run test
+        run: pnpm run test
 
       # A dead anchor on a marketing page is a broken promise to the visitor,
       # and nothing else in the repo would catch it.
       - name: Install the browser
         working-directory: site
-        run: npx playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: E2E
         working-directory: site
-        run: npm run test:e2e
+        run: pnpm run test:e2e
 
   supply-chain:
     name: Supply Chain
