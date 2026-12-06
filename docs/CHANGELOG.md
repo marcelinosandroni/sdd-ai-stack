@@ -8,6 +8,39 @@ All relevant changes to this template. Format based on
 
 ## [Unreleased]
 
+### 🔄 Changed — pnpm is the default, everywhere the kit touches
+
+The kit now speaks pnpm, and the numbers it published were measured speaking it.
+
+- **Every template ships `pnpm@12.15.0`** (`packageManager` + `pnpm-lock.yaml`);
+  the CLI's own detection prefers pnpm when nothing is committed, so a generated
+  app arrives already pnpm and the first `pnpm install --frozen-lockfile` is the
+  same lock CI ran. `--pm npm` remains for whoever wants it.
+- **The kit's site runs on pnpm too** — one lockfile for the channel, CI caches
+  the pnpm store, and the store makes the second install of anything take
+  seconds.
+- **`pnpm-workspace.yaml` with `allowBuilds: {esbuild: true}`** in both templates.
+  pnpm 12 refuses dependency build scripts until someone rules on them
+  (`strictDepBuilds` is on by default; `onlyBuiltDependencies` was removed in
+  v11). esbuild — pulled by vite and @tailwindcss/vite — downloads its platform
+  binary in one, so it is allowed by name and nothing else is. With the old
+  field the install failed with `ERR_PNPM_IGNORED_BUILDS` on every generated app.
+- **The dogfood speaks what the app speaks** — the package manager is read from
+  the generated app's lockfile before any install or gate. Two contract
+  differences the migration paid to learn: `pnpm run script --silent` forwards
+  the flag INTO the script (`tsc --silent` dies with TS5023 — the flag goes
+  before the script name), and the generated PLAN/README/PREFLIGHT/stubs speak
+  pnpm so the first doc an agent reads is not a lie.
+- **Every internal instruction moved to pnpm** — README, PREFLIGHT, DESIGN.md,
+  the template READMEs, and the consumer-facing skills (create-feature,
+  create-task, dogfood). The kit's own root stays on npm: it is a zero-dependency
+  CLI package, and the repo's checks are unchanged.
+
+Verified end to end before the push: generated app (next and spa) →
+`pnpm install --frozen-lockfile` (81–346ms) → typecheck, lint, unit, build, and
+the full e2e suite (74 passed, next; 15 unit, spa) → the kit's own 201/201 and
+every check → the dogfood's full cycle across both templates.
+
 > **The kit ships the way it tells you to build.** Three gaps closed. First, a
 > library has environments too — and this one had none: work landed on `main`
 > with no channel between a commit and `npm install create-sdd-ai-stack`.

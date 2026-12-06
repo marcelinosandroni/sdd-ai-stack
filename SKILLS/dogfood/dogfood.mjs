@@ -91,8 +91,39 @@ function run(cmd, args, cwd, { timeout = 600_000, shell = isWindows } = {}) {
   }
 }
 
+/**
+ * The generated app's package manager, read from its own lockfile — the same
+ * rule the scaffold uses when it scaffolds. A dogfood that ran `npm run` over
+ * a pnpm-installed tree would pass for the wrong reason (or fail one), so the
+ * probe speaks what the app speaks. Default npm: a lockfile-less app is the
+ * one case the scaffold's own detection leaves to the environment.
+ */
+function detectPM(root) {
+  const locks = {
+    "pnpm-lock.yaml": "pnpm",
+    "package-lock.json": "npm",
+    "yarn.lock": "yarn",
+    "bun.lockb": "bun",
+  };
+  for (const [file, bin] of Object.entries(locks)) {
+    if (fs.existsSync(path.join(root, file))) return bin;
+  }
+  return "npm";
+}
+
 function npm(cwd, script, { timeout } = {}) {
-  return run("npm", ["run", script, "--silent"], cwd, { timeout });
+  const pm = detectPM(cwd);
+  // `--silent`'s position is a contract difference, not a style choice:
+  // `npm run script --silent` — npm swallows the flag; `pnpm run script
+  // --silent` — pnpm forwards it to the SCRIPT, and `tsc --silent` dies
+  // with TS5023. The flag has to sit before the script name for pnpm.
+  const args =
+    pm === "pnpm"
+      ? ["run", "--silent", script]
+      : pm === "npm"
+        ? ["run", script, "--silent"]
+        : ["run", script];
+  return run(pm, args, cwd, { timeout });
 }
 
 /** `node <script>` — no shell, because the interpreter path may contain a space. */
@@ -285,11 +316,12 @@ function walkTemplate(template) {
   console.log("   generated. walking the cycle PREFLIGHT.md describes.\n");
 
   if (full) {
-    const install = run("npm", ["install", "--no-audit", "--no-fund"], root, {
+    const pm = detectPM(root);
+    const install = run(pm, pm === "npm" ? ["install", "--no-audit", "--no-fund"] : ["install", "--frozen-lockfile"], root, {
       timeout: 900_000,
     });
-    if (install.code === 0) pass(`[${template}] npm install`);
-    else fail(`[${template}] npm install`, "failed");
+    if (install.code === 0) pass(`[${template}] ${pm} install`);
+    else fail(`[${template}] ${pm} install`, "failed");
   }
 
   const hasNodeModules = fs.existsSync(path.join(root, "node_modules"));

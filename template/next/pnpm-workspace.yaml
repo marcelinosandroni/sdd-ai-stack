@@ -1,0 +1,7 @@
+# pnpm 12 refuses dependency build scripts until someone rules on them
+# (strictDepBuilds is on by default — the supply-chain protection that makes
+# a postinstall a decision, not a surprise). Next.js ships prebuilt platform
+# binaries and needs nothing; esbuild sits here for the day a tool pulls it
+# in, so the build fails for a real reason instead of for a policy one.
+allowBuilds:
+  esbuild: true

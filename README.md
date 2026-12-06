@@ -77,8 +77,22 @@ repository ever tested it.
 ```bash
 npx create-sdd-ai-stack my-app
 cd my-app
-npm run dev
+pnpm install
+pnpm run dev
 ```
+
+> **Why pnpm, and why it is the default.** The kit ships `packageManager:
+> pnpm@12.15.0` and a `pnpm-lock.yaml` in every template, and the CLI
+> recommends what the project already commits. Three things pnpm does that
+> npm does not: **(1) content-addressed store** — packages are hard-linked
+> from a global store, so the second install of any project is seconds, not
+> minutes; **(2) strict by default** — a package can only import what it
+> declares, which is the phantom-dependency class of bug deleted at the
+> root, not linted after the fact; **(3) one lockfile for the whole
+> channel** — same lock in the template, in the generated app, in CI and in
+> your machine. `npm install` still works (the lock is honoured by
+> `--frozen-lockfile` in either tool), but every number that made this kit
+> fast was measured with pnpm.
 
 What you get:
 

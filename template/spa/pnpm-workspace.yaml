@@ -1,0 +1,6 @@
+# pnpm 12 refuses dependency build scripts until someone rules on them
+# (strictDepBuilds is on by default — the supply-chain protection that makes
+# a postinstall a decision, not a surprise). esbuild downloads its platform
+# binary in one, so it is allowed by name. Nothing else is.
+allowBuilds:
+  esbuild: true

@@ -89,6 +89,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+          run_install: false
+
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -101,7 +106,9 @@ jobs:
 
       - name: Install dependencies
         working-directory: .sandbox-visual
-        run: npm install --no-audit --no-fund
+        # pnpm, like the template the app is generated from: one lockfile for
+        # the whole channel, and the store makes the install seconds, not minutes.
+        run: pnpm install --frozen-lockfile
 
       - name: Write the capture spec (content first, then the screenshot)
         working-directory: .sandbox-visual
@@ -126,7 +133,7 @@ jobs:
         working-directory: .sandbox-visual
         # chromium on purpose: the capture proves the delivery renders, and the
         # generated app's suite asserts both projects in its own gate.
-        run: npx playwright test tests/e2e/capture.spec.ts --project=chromium --reporter=line
+        run: pnpm exec playwright test tests/e2e/capture.spec.ts --project=chromium --reporter=line
 
       - name: Upload the visual evidence
         uses: actions/upload-artifact@v4

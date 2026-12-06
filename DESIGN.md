@@ -333,7 +333,7 @@ A responsive claim without evidence is a hope. For any UI change:
 
 ```bash
 # the suite runs the three viewports, not one
-npm run test:e2e
+pnpm run test:e2e
 ```
 
 **Every one of these must pass at `mobile` before the task is `[x]`:**
