@@ -54,6 +54,17 @@ template does not** — the rules, the skills, the automations.
 
 ## 🛡️ Skipped is not passed
 
+### A finding with a truncated output is a flake until proven otherwise
+
+`test:e2e` failing with an output that stops at "Running N tests" (no summary,
+no failure list) is a run that was cut off mid-flight — on a 2-vCPU box with
+two templates installing in parallel it happens. Re-run the same command in the
+same app before believing it: two re-runs of that exact gate passed 74/74 while
+the dogfood reported the failure. The durable gate is the remote Template job
+(`ci.yml`), which installs frozen with pnpm and runs the e2e against the
+production build on every push; a finding here that the CI does not reproduce
+is noise, and the fix is to say so, not to "fix" the app.
+
 A gate that could not run is printed in its own column with the reason:
 
 ```
