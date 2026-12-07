@@ -419,27 +419,25 @@ If all goes well: <https://www.npmjs.com/package/create-sdd-ai-stack>
 
 ---
 
-## 5.1 Why the template ships without a lockfile
+## 5.1 Why the template ships with a lockfile
 
-`template/next/` has **no `package-lock.json`**, on purpose.
+Both `template/next/` and `template/spa/` commit `package-lock.json`.
 
-- A lockfile is ~1 MB of generated content. Committing one into a template
-  means every generated app inherits a resolution made on someone else's
-  machine, on someone else's day, and every Dependabot bump touches thousands
-  of lines that nobody reads.
-- The version ranges (`next: ^16.3.7`) are the contract. The consumer's first
-  `npm install` resolves and **commits** their own lockfile, which is the one
-  that matters for their reproducibility.
+- A committed lockfile pins the template's dependency resolution, so every
+  generated app installs the exact same tree and CI can install with
+  `npm ci` instead of `npm install` — faster, deterministic, and immune to
+  a registry drift sneaking in between runs.
+- The version ranges (`next: ^16.3.7`) stay the contract for upgrades; the
+  committed lockfile is what makes the upgrade reproducible and reviewable.
 
 Consequences, stated plainly:
 
 | Command | In this repo's template | In the generated app |
 | --- | --- | --- |
 | `npm install` | ✅ | ✅ |
-| `npm ci` | ❌ needs a lockfile | ✅ once the app commits its own |
+| `npm ci` | ✅ | ✅ |
 
-This is why the workflows use `npm install`, never `npm ci`. See
-`stacks/ci.md` §install.
+The workflows install generated apps with `npm ci`. See `stacks/ci.md` §install.
 
 ---
 

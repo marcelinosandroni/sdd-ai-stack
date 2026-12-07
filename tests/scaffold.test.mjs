@@ -131,9 +131,9 @@ test("scaffold: the template copies no build artefacts", () => {
   for (const junk of ["node_modules", ".next", "coverage", "test-results", "playwright-report"]) {
     assert.ok(!fs.existsSync(path.join(target, junk)), `the generated app shipped ${junk}`);
   }
-  // A lockfile in the template would pin the consumer to a resolution made
-  // elsewhere. See docs/RELEASE.md §5.1.
-  assert.ok(!fs.existsSync(path.join(target, "package-lock.json")));
+  // Both templates commit their lockfile, so the generated app carries it and
+  // CI can install with `npm ci` right after generation. See docs/RELEASE.md §5.1.
+  assert.ok(fs.existsSync(path.join(target, "package-lock.json")), "the generated app carries the template lockfile");
 });
 
 test("installRules: creates SDD/ with every document", () => {

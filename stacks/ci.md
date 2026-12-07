@@ -39,10 +39,10 @@ jobs:
 > ⚠️ `cache: npm` in `setup-node` **requires a committed lockfile**. This repo is a
 > zero-dependency CLI, so it has none — leave the cache off.
 
-> ⚠️ **`npm ci` requires a lockfile, and the Next template ships without one.**
-> In this repo's CI use `npm install`. In a **generated app**, use `npm ci` after
-> the consumer commits their own lockfile — and treat the first `npm ci` as the
-> moment the cache becomes safe.
+> ⚠️ Both templates commit `package-lock.json`, so generated apps inherit it
+> and CI installs with `npm ci`. In a **consumer's own app** (one generated
+> from the published kit), use `npm ci` after the consumer commits their own
+> lockfile — that is the moment the cache becomes safe.
 
 ## 📦 DEPLOY (Vercel / Node)
 

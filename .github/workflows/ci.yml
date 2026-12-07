@@ -130,6 +130,19 @@ jobs:
           esac
           echo "TEMPLATES=$list" >> "$GITHUB_ENV"
 
+      - name: Resolve Playwright version
+        id: playwright-version
+        run: |
+          set -euo pipefail
+          VERSION=$(npx playwright --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)
+          echo "version=${VERSION:-unknown}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}-browsers
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox
 
@@ -144,7 +157,7 @@ jobs:
             node bin/create-sdd-ai-stack.mjs "$app" --template "$t" --no-install --shortcuts stub --yes
 
             cd "$app"
-            npm install --no-audit --no-fund
+            npm ci --no-audit --no-fund
             npm run typecheck
             npm run lint
             npm run test
@@ -207,6 +220,19 @@ jobs:
 
       # A dead anchor on a marketing page is a broken promise to the visitor,
       # and nothing else in the repo would catch it.
+      - name: Resolve Playwright version
+        id: playwright-version
+        run: |
+          set -euo pipefail
+          VERSION=$(npx playwright --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)
+          echo "version=${VERSION:-unknown}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.playwright-version.outputs.version }}-browsers
+
       - name: Install the browser
         working-directory: site
         run: npx playwright install --with-deps chromium
