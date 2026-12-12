@@ -47,6 +47,7 @@
 | [testing.md](./testing.md) | Unit, integration, E2E, coverage |
 | [database.md](./database.md) | Prisma, migrations, queries, transactions |
 | [ai.md](./ai.md) | LLM integrations, streaming, tokens |
+| [package-manager.md](./package-manager.md) | npm, pnpm, bun: choosing, one lockfile, build scripts |
 | [git.md](./git.md) | Commits, branches, PRs, releases |
 | [ci.md](./ci.md) | GitHub Actions, lint, typecheck, deploy |
 
