@@ -9,7 +9,7 @@
 
 | Manager | Version | Note |
 | --- | --- | --- |
-| pnpm | 12.x | settings live in `pnpm-workspace.yaml`, not `package.json` |
+| pnpm | 11.29+ / 12.x | settings live in `pnpm-workspace.yaml`, not `package.json` |
 | npm | 11.x | blocks lifecycle scripts unless approved |
 | bun | 1.x | a runtime that also installs; see the warning below |
 | yarn | 4.x | only when the project already uses it |
@@ -62,8 +62,9 @@ it. Adopting it for speed is adopting it for the wrong reason and you will be di
 | Concern | Do | Never |
 | --- | --- | --- |
 | Settings | `pnpm-workspace.yaml` (v10+) | `package.json#pnpm` (legacy) |
-| Build allowlist (v12) | `allowBuilds:\n  esbuild: true` — a **map** | a list; v12 rejects it |
-| Build allowlist (v10–11) | `onlyBuiltDependencies: [esbuild]` | mixing both keys |
+| Build allowlist | `allowBuilds:\n  esbuild: true` — a **map** | a list; the key rejects it |
+| Older pnpm (≤ v11.28) | `onlyBuiltDependencies: [esbuild]` | mixing both keys |
+| `package.json#pnpm` | nothing — it is no longer read | putting the allowlist there; pnpm warns and ignores it |
 | Converting | `pnpm import` from `package-lock.json` | hand-editing a lockfile |
 | CI | `pnpm install --frozen-lockfile` | `pnpm install` |
 | Node modules | leave it alone | committing it |
@@ -109,6 +110,16 @@ caches nothing.
 
 ---
 
+## 🧯 Two failures that look like the code and are not
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `ERR_PNPM_PACKAGE_MANAGER_CREATE_SLOT_DIR`, a different package each run | pnpm 12 ships `pacquet`, a Rust installer that collides on some runner images | pin an 11.x, which still uses the JS installer |
+| `ENOTDIR: not a directory, mkdir '…/node_modules'` | `node_modules` sits in the workspace as a **symlink** (checkout artefact, CI cache, a worktree copy) | guard the job: `if [ -L node_modules ]; then rm -f node_modules; fi` |
+| `Multiple versions of pnpm specified` | `packageManager` **and** the action's `version` input | keep `packageManager`, drop the input |
+
+None of these is your code, and each one costs an hour if you read it as a build failure.
+
 ## ⚠️ bun is a runtime first
 
 `bun install` is the fastest installer and its cache also hard-links. Two costs:
@@ -129,7 +140,8 @@ most containers), switching the local runtime buys startup time you never ship.
 | `package-lock.json` **and** `pnpm-lock.yaml` | convert, delete the npm one, one commit |
 | `npm install` inside a pnpm repo | `pnpm install` |
 | CI without `--frozen-lockfile` | pin it |
-| `onlyBuiltDependencies` in `package.json` on pnpm 12 | move to `pnpm-workspace.yaml` |
+| `onlyBuiltDependencies` in `package.json` | move it to `pnpm-workspace.yaml`; the field is ignored |
+| `allowBuilds` as a list | it is a map: `esbuild: true` (11.29 already accepts it) |
 | `allowBuilds` as a list | it is a map: `esbuild: true` |
 | A manager nobody declared | write it in `APP-STACK.md` |
 | Symlinking `node_modules` across worktrees | the store already shares it |
