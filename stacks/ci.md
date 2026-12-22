@@ -36,6 +36,24 @@ jobs:
       - run: npm run build
 ```
 
+**pnpm variant of the same pipeline** (when the app declares pnpm in `APP-STACK.md`):
+
+```yaml
+      - uses: pnpm/action-setup@v4
+        with: { version: 12 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
+      - run: pnpm run typecheck
+      - run: pnpm run test:unit -- --run
+      - run: pnpm run build
+```
+
+`cache:` must name the manager the lockfile belongs to — `npm` in a pnpm repo caches nothing.
+Why a project picks one over the other, and what must be declared for build scripts:
+[package-manager.md](./package-manager.md).
+
 > ⚠️ `cache: npm` in `setup-node` **requires a committed lockfile**. This repo is a
 > zero-dependency CLI, so it has none — leave the cache off.
 
