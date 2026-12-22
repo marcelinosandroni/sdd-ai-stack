@@ -136,9 +136,6 @@ jobs:
           esac
           echo "TEMPLATES=$list" >> "$GITHUB_ENV"
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium firefox
-
       - name: Generate, gate, and build every template
         run: |
           set -euo pipefail
@@ -163,6 +160,16 @@ jobs:
             # E2E runs against the production build, never the dev server. A dev
             # server compiles on demand, so a route that only breaks after bundling
             # passes E2E and fails the user.
+            #
+            # The browser comes from the app's OWN playwright, after install —
+            # never `npx playwright install` from the root. The root has no
+            # playwright dependency (this package is zero-dep), so npx fetches
+            # the latest one, whose chromium build is not the build the app's
+            # lockfile pins. The result was `Executable doesn't exist at
+            # …/chromium_headless_shell-1255` with every e2e test failing in
+            # 2ms — a red Template job that named the template when the
+            # workflow was the thing out of step.
+            pnpm exec playwright install --with-deps chromium firefox
             pnpm run test:e2e
 
             # Back to the repository root, and only there. `cd -` already returns

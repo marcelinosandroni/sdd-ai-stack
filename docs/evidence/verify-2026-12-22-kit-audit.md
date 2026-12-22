@@ -86,6 +86,7 @@ Edge cases probed, all with a readable message and no stack trace:
 | # | Pri | Area | Finding |
 | --- | --- | --- | --- |
 | 1 | P0 | Release | npm `latest` is `0.10.0`; the pnpm-default kit is `0.11.0-next.1` and unreleased. `npx create-sdd-ai-stack` (the README's own command) delivers the old npm-based template. Needs approval to publish `0.11.0`. |
+| 1b | P0 | CI / gates | `Template` and `Visual QA` fail for **every** PR to `develop`: both jobs ran `npx playwright install` at the repository root, which has no playwright dependency — npx fetches the latest (chromium 1260) while the generated app pins `@playwright/test 1.65.2` (chromium 1255). Every e2e test fails in 2ms with `Executable doesn't exist at …/chromium_headless_shell-1255`. Fixed in this PR. |
 | 2 | P1 | CI / deps | Dependabot watched `/template/next` and `github-actions` only. `template/spa` and `site` never received a dependency PR. |
 | 3 | P1 | CI / deps | PR #75 (biome 2.5.14 → 2.6.11) is red on the kit's own contract test: the `$schema` pins in the three `biome.json` files must move with the version. Working as designed, but the bump is stuck. |
 | 4 | P1 | CI / deps | PR #71 (upload-artifact 4 → 7) has been green since 2026-12-09 and unmerged; dependabot auto-merge is off. #73 and #74 (docs) also wait. |
@@ -108,6 +109,12 @@ Edge cases probed, all with a readable message and no stack trace:
 4. **`docs/evidence/` exists and is never copied into a generated app** — this
    file, plus `evidence` in `RULE_DOC_COPY_SKIP` and an assertion in
    `tests/sdd-leak.test.mjs`.
+5. **CI installs the browser the app pins** — the `Template` job (`ci.yml`) and
+   the `Visual QA` job (`develop.yml`) now run `pnpm exec playwright install`
+   inside the generated app, after `pnpm install --frozen-lockfile`, instead of
+   `npx playwright install` at the repository root. Proof on the scaffolded app:
+   `pnpm exec playwright install chromium firefox` then `pnpm run test:e2e` →
+   **74 passed (1.3m), exit 0**.
 
 Not done on purpose: no npm publish, no tag, no merge to `main`, no merge of
 PR #71, no dependency bump.

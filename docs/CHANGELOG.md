@@ -109,6 +109,14 @@ every check → the dogfood's full cycle across both templates.
   (`docs/evidence/verify-2026-12-22-kit-audit.md`), and the directory is in
   `RULE_DOC_COPY_SKIP` so a generated app never receives the kit's audit
   reports. Asserted in `tests/sdd-leak.test.mjs`.
+- **CI installs the Playwright browser the app pins** — `ci.yml` (Template job)
+  and `develop.yml` (Visual QA) installed browsers with `npx playwright install`
+  at the repository root, which has no playwright dependency: npx fetched the
+  latest, whose chromium build is not the build the generated app pins
+  (`@playwright/test 1.65.2` → `chromium_headless_shell-1255`), and every e2e
+  test failed in 2ms with `Executable doesn't exist`. Both jobs now run
+  `pnpm exec playwright install` inside the generated app, after the install
+  that carries the lockfile.
 
 ---
 
