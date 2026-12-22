@@ -93,6 +93,23 @@ every check → the dogfood's full cycle across both templates.
   the prerelease suffix, so a page that states the truth stops failing
   against a truncated expectation.
 
+### 🔍 Verified & tightened — the 2026-12-22 audit
+
+- **Dependabot watches every dependency tree** — `template/spa` and `site` were
+  never listed, so only `template/next` ever received a bump while the SPA
+  drifted behind it. Both entries added (with the same `@types/node` major
+  ignore), and `tests/dependabot-contract.test.mjs` now fails when either one
+  disappears.
+- **README names the Node version the coverage gate needs** — `check:coverage`
+  (and `prepublishOnly`) refuses Node < 24 while the documented requirement is
+  22.x. The table now has both rows and says which gate each one is for.
+- **`--help` shows the SPA template** — `--template spa` example and both
+  templates under "WHAT GETS CREATED"; the help had only Next.js.
+- **`docs/evidence/`** — the first verification run lives in the repository
+  (`docs/evidence/verify-2026-12-22-kit-audit.md`), and the directory is in
+  `RULE_DOC_COPY_SKIP` so a generated app never receives the kit's audit
+  reports. Asserted in `tests/sdd-leak.test.mjs`.
+
 ---
 
 ## [0.10.0] — 2026-12-04

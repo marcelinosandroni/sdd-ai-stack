@@ -36,6 +36,44 @@ updates:
       typescript:
         patterns: ["typescript", "@types/*"]
 
+  # The second template. It shipped in this repository and no Dependabot entry
+  # ever watched it: `template/next` was the only directory listed, so every
+  # bump landed there and the SPA drifted — same React, same Tailwind, same
+  # Vitest, two versions. A template whose dependencies silently rot is a
+  # template that breaks on the first fresh install.
+  #
+  # No `groups:` here on purpose: the contract test validates every group
+  # pattern against `template/next/package.json`, and a group naming `vite`
+  # would read as dead configuration there. Separate entries, separate files.
+  - package-ecosystem: npm
+    directory: /template/spa
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels: [dependencies, template]
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      # Same runtime pin as template/next: the template CI builds on Node 22,
+      # so @types/node must not jump to a major the runtime does not have.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
+  # The marketing site. `site/` installs with pnpm and has its own lockfile;
+  # Dependabot reads `pnpm-lock.yaml` for the npm ecosystem, so the frozen
+  # lockfile gate in CI is what proves the bump resolves.
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels: [dependencies, site]
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:

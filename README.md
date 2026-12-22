@@ -60,7 +60,14 @@ them to the lens.
 | | Version | Why |
 | --- | --- | --- |
 | **Node.js** | 22.x | What the CI builds and gates the template on, and what `@types/node` is pinned to |
+| **Node.js** | 24.x | `npm run check:coverage` only — the test runner aggregates coverage across child processes from 24 on, and Node 22 emits an empty summary the gate refuses to read |
 | **npm** | ≥ 11.5.1 | Only for *publishing* this template — Trusted Publishing (OIDC) does not engage below it |
+
+Two Node versions on purpose: the *template* is built and gated on 22, and the
+*coverage gate* runs on 24 (the CI `quality` job pins it). On Node 22
+`npm run check:coverage` exits 1 with an explicit message instead of reporting
+0% — the floor is not silently unenforced, and `prepublishOnly` refuses to
+publish from a runtime that cannot measure it.
 
 `engines` in the generated app says `>=20.9.0` because that is Next.js 16's own
 floor. **22 is what is verified**, and 20.9 will work but nothing in this

@@ -8,6 +8,7 @@ USAGE
 
 EXAMPLES
   npx create-sdd-ai-stack my-dashboard
+  npx create-sdd-ai-stack my-dashboard --template spa
   npx create-sdd-ai-stack my-dashboard --no-install
   npx create-sdd-ai-stack my-dashboard --submodule
   npx create-sdd-ai-stack my-dashboard --rules-only
@@ -29,7 +30,9 @@ OPTIONS
 
 WHAT GETS CREATED
   <app>/
-  ├── src/ …            Next.js 16 template (App Router, Tailwind v4, Biome, Vitest)
+  ├── src/ …            the template you picked:
+  │                       next — Next.js 16 (App Router, Tailwind v4, Biome, Vitest)
+  │                       spa  — Vite 7 + React 19 (Tailwind v4, Biome, Vitest)
   ├── SDD/              the rules: AGENTS.md, stacks/next.md, DESIGN.md, stacks/, specs/…
   ├── AGENTS.md         shortcut → ./SDD/AGENTS.md
   ├── CLAUDE.md, GEMINI.md, .cursorrules, .github/copilot-instructions.md …

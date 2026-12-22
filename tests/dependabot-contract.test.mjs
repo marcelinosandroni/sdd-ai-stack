@@ -87,6 +87,18 @@ test("Dependabot covers the template and the workflows, and nothing that is not 
     /package-ecosystem:\s*github-actions[\s\S]*?directory:\s*\/$/m,
     "Dependabot does not watch the workflows",
   );
+
+  // Every other dependency tree in this repository. `template/next` was the
+  // only npm directory listed, so the SPA template and the site drifted in
+  // silence while Dependabot kept opening PRs for the one it watched.
+  for (const dir of ["/template/spa", "/site"]) {
+    const escaped = dir.replace(/\//g, "\\/");
+    assert.match(
+      yml,
+      new RegExp(`package-ecosystem:\\s*npm[\\s\\S]*?directory:\\s*${escaped}\\b`),
+      `Dependabot does not watch ${dir}, so its dependencies never get updates`,
+    );
+  }
 });
 
 test("the dependency groups cover the template's actual dependencies", () => {
