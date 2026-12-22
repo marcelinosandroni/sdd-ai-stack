@@ -68,6 +68,15 @@ test("no document in a generated app names this repository's owner or package", 
       [],
       `these documents tell a consuming app about its template:\n${offenders.join("\n")}`,
     );
+
+    // This repository's own verification runs (`docs/evidence/`): they name
+    // versions, commit SHAs and gate exit codes that belong to the kit, not to
+    // the app that received the rules. Same reason as `CHANGELOG.md`.
+    assert.equal(
+      fs.existsSync(path.join(root, "SDD", "docs", "evidence")),
+      false,
+      "docs/evidence was copied into a generated app",
+    );
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

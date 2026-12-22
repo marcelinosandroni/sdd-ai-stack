@@ -93,6 +93,31 @@ every check → the dogfood's full cycle across both templates.
   the prerelease suffix, so a page that states the truth stops failing
   against a truncated expectation.
 
+### 🔍 Verified & tightened — the 2026-12-22 audit
+
+- **Dependabot watches every dependency tree** — `template/spa` and `site` were
+  never listed, so only `template/next` ever received a bump while the SPA
+  drifted behind it. Both entries added (with the same `@types/node` major
+  ignore), and `tests/dependabot-contract.test.mjs` now fails when either one
+  disappears.
+- **README names the Node version the coverage gate needs** — `check:coverage`
+  (and `prepublishOnly`) refuses Node < 24 while the documented requirement is
+  22.x. The table now has both rows and says which gate each one is for.
+- **`--help` shows the SPA template** — `--template spa` example and both
+  templates under "WHAT GETS CREATED"; the help had only Next.js.
+- **`docs/evidence/`** — the first verification run lives in the repository
+  (`docs/evidence/verify-2026-12-22-kit-audit.md`), and the directory is in
+  `RULE_DOC_COPY_SKIP` so a generated app never receives the kit's audit
+  reports. Asserted in `tests/sdd-leak.test.mjs`.
+- **CI installs the Playwright browser the app pins** — `ci.yml` (Template job)
+  and `develop.yml` (Visual QA) installed browsers with `npx playwright install`
+  at the repository root, which has no playwright dependency: npx fetched the
+  latest, whose chromium build is not the build the generated app pins
+  (`@playwright/test 1.65.2` → `chromium_headless_shell-1255`), and every e2e
+  test failed in 2ms with `Executable doesn't exist`. Both jobs now run
+  `pnpm exec playwright install` inside the generated app, after the install
+  that carries the lockfile.
+
 ---
 
 ## [0.10.0] — 2026-12-04

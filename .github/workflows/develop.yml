@@ -98,9 +98,6 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
-
       - name: Generate a real app from the template
         run: node bin/create-sdd-ai-stack.mjs .sandbox-visual --template next --no-install --shortcuts stub --yes
 
@@ -109,6 +106,14 @@ jobs:
         # pnpm, like the template the app is generated from: one lockfile for
         # the whole channel, and the store makes the install seconds, not minutes.
         run: pnpm install --frozen-lockfile
+
+      # The app's own playwright, after install. `npx playwright install` from
+      # the root fetches the latest playwright — the root is a zero-dependency
+      # package — and its chromium build is not the build the app pins, so the
+      # capture died with "Executable doesn't exist" before opening a page.
+      - name: Install the browser the app pins
+        working-directory: .sandbox-visual
+        run: pnpm exec playwright install --with-deps chromium
 
       - name: Write the capture spec (content first, then the screenshot)
         working-directory: .sandbox-visual
